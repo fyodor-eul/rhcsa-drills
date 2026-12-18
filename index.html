@@ -229,20 +229,22 @@ function ask1(){
  if(x.q){const o=shuf(x.q[1].map((t,i)=>({t,i})));
   open(L.l.t,`<p class="dim">${qhead()}</p><p class="q">${esc(x.q[0])}</p>${o.map(a=>`<button class="opt" data-a="pick" data-n="${a.i}">${esc(a.t)}</button>`).join('')}<div id="qr" aria-live="polite"></div>`);return}
  L.prog=x.t.a.map(()=>0);L.err=0;
- open(L.l.t,`<p class="dim">${qhead()}, type the command</p><p class="q">${esc(x.t.t)}</p><div id="ql" role="log"></div><form id="qf"><label for="qc">#</label><input id="qc" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></form><div class="row" id="qb"><button data-a="man">man</button><button data-a="show">Show answer</button><button class="pri" data-a="run">Run</button></div><div id="qr" aria-live="polite"></div>`);
- $('qf').onsubmit=e=>{e.preventDefault();act('run')};$('qc').focus()}
+ open(L.l.t,`<p class="dim">${qhead()}, type the command</p><p class="q">${esc(x.t.t)}</p><div id="ql" role="log"></div><form id="qf"><label for="qc">#</label><input id="qc" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></form><div class="row" id="qk">${$('keys').innerHTML}</div><div class="row" id="qb"><button data-a="man">man</button><button data-a="show">Show answer</button><button class="pri" data-a="run">Run</button></div><div id="qr" aria-live="polite"></div>`);
+ $('qf').onsubmit=e=>{e.preventDefault();act('run')};
+ for(const b of document.querySelectorAll('#qk button,#qb button'))b.addEventListener('pointerdown',e=>e.preventDefault());
+ $('qk').onclick=e=>{e.stopPropagation();press(e.target.dataset.k,$('qc'))};$('qc').onkeydown=arrows;$('qc').focus()}
 const qsay=(s,c='')=>{const d=document.createElement('div');d.className=c;d.textContent=s;$('ql').append(d)};
-// Only the first try counts. Anything missed comes back at the end.
+// A typed command may be tried until it is right. A wrong choice, or showing the answer, brings the question back at the end.
 function qdone(ok,why){
  const x=L.q[L.at];L.over=true;if(ok){if(!x.again)L.good++}else{if(x.t)L.miss.add(x.t.id);L.q.push({...x,again:true})}
- $('qr').innerHTML=`<p class="${ok?'ok':'bad'}">${ok?'Right.':'Not quite. You will see this one again.'}</p><p>${esc(why)}</p><button class="go pri" data-a="more">${L.at+1<L.q.length?'Continue':'See result'}</button>`;
+ $('qr').innerHTML=`<p class="${ok?'ok':'bad'}">${ok?(x.t&&L.err?'Right, on try '+(L.err+1)+'.':'Right.'):(x.t?'Now you have seen it. You will type it yourself at the end.':'Not quite. You will see this one again.')}</p><p>${esc(why)}</p><button class="go pri" data-a="more">${L.at+1<L.q.length?'Continue':'See result'}</button>`;
  $('qr').lastChild.focus();$('qr').lastChild.scrollIntoView({block:'nearest'})}
 function result(){
  const {l,n,good}=L,ok=good*5>=n*4,o=pct(l),first=!o.ok&&ok,i=LESSONS.indexOf(l),nx=LESSONS[i+1];
  st.learn[l.id]={c:0,s:Math.max(good,o.s||0),ok:o.ok||ok};
  for(const id of l.type)if(L.miss.has(id))st.p[id]={b:0,d:today()+1};else st.p[id]??={b:0,d:today()+1};
  save();stat();
- open(l.t,`<p class="q">${bar(good/n)} ${good} of ${n} right the first time</p><p class="${ok?'ok':'bad'}">${ok?(first?'Lesson passed.':'Passed again.'):'You need '+Math.ceil(n*.8)+' to pass. Read the cards once more and try again.'}</p><p>The commands you typed join your daily reviews from tomorrow, so you do not forget them.</p>${ok&&nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="0">Next lesson: ${esc(nx.t)}</button>`:''}${ok?'':`<button class="go pri" data-a="card" data-l="${l.id}" data-n="0">Read the cards again</button>`}<button class="go" data-a="quiz" data-l="${l.id}">Retake the quiz</button><button class="go" data-c="${esc(l.d)}">Drill ${esc(l.d)}</button><button class="go" data-a="list">All lessons</button>`)}
+ open(l.t,`<p class="q">${bar(good/n)} ${good} of ${n} right</p><p class="${ok?'ok':'bad'}">${ok?(first?'Lesson passed.':'Passed again.'):'You need '+Math.ceil(n*.8)+' to pass. Read the cards once more and try again.'}</p><p>The commands you typed join your daily reviews from tomorrow, so you do not forget them.</p>${ok&&nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="0">Next lesson: ${esc(nx.t)}</button>`:''}${ok?'':`<button class="go pri" data-a="card" data-l="${l.id}" data-n="0">Read the cards again</button>`}<button class="go" data-a="quiz" data-l="${l.id}">Retake the quiz</button><button class="go" data-c="${esc(l.d)}">Drill ${esc(l.d)}</button><button class="go" data-a="list">All lessons</button>`)}
 function act(a,b){
  const l=b?.dataset.l&&LESSONS.find(x=>x.id===b.dataset.l),n=+b?.dataset.n;
  if(a==='list')return learnList();if(a==='card')return card(l,n);if(a==='quiz')return quiz(l);
@@ -251,14 +253,13 @@ function act(a,b){
  if(a==='more'){L.at++;return L.at<L.q.length?ask1():result()}
  if(L.over)return;
  if(a==='pick'){for(const o of document.querySelectorAll('.opt')){o.disabled=true;if(o.dataset.n==='0')o.classList.add('y')}if(n)b.classList.add('n');return qdone(!n,x.q[2])}
- const end=ok=>{$('qf').hidden=$('qb').hidden=true;qdone(ok,x.t.w)};
+ const end=ok=>{$('qf').hidden=$('qk').hidden=$('qb').hidden=true;qdone(ok,x.t.w)};
  if(a==='show'){qsay(x.t.s);return end(false)}
  if(a==='run'){
-  const s=clean($('qc').value).trim();$('qc').value='';if(!s)return;qsay('# '+s);
+  const s=clean($('qc').value).trim();$('qc').value='';if(!s)return;hist.push(s);hi=hist.length;qsay('# '+s);
   const w=s.split(/\s+/);if(w[0]==='man'){const k=w.slice(1).filter(y=>!/^\d$/.test(y)).join('-');if(w[1]==='-k'){openMan();$('find').value=w.slice(2).join(' ');return index($('find').value)}return Object.hasOwn(MAN,k)?openMan(k):qsay('No manual entry for '+k,'bad')}
   mark(x.t,L.prog,s).forEach(r=>{qsay(r.m,r.k);if(r.k==='bad')L.err++});
-  if(x.t.a.some((q,i)=>L.prog[i]===q.length))return end(!L.err);
-  if(L.err>=3){qsay(x.t.s);return end(false)}
+  if(x.t.a.some((q,i)=>L.prog[i]===q.length))return end(true);
   $('qc').focus()}}
 $('blearn').onclick=learnList;
 function openMan(n){$('man').hidden=false;$('man').scrollTop=0;$('find').value='';n?page(n):index('')}
@@ -334,12 +335,14 @@ function run(raw){
 }
 $('topic').innerHTML=[SET,ALL,...new Set(TASKS.map(t=>t.c))].map(x=>`<option>${esc(x)}</option>`).join('');
 $('keys').innerHTML=['-','/',"'",'=','>','~','↑'].map(k=>`<button type="button" data-k="${esc(k)}" aria-label="${k==='↑'?'Previous command':esc(k)}">${esc(k)}</button>`).join('');
-const prev=d=>{hi=Math.max(0,Math.min(hist.length,hi+d));$('cmd').value=hist[hi]||''};
+const prev=(d,c)=>{hi=Math.max(0,Math.min(hist.length,hi+d));c.value=hist[hi]||'';c.setSelectionRange(c.value.length,c.value.length)};
+const press=(k,c)=>{if(!k)return;if(k==='↑')prev(-1,c);else c.setRangeText(k,c.selectionStart,c.selectionEnd,'end');c.focus()};
+const arrows=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();prev(e.key==='ArrowUp'?-1:1,e.target)}};
 for(const b of document.querySelectorAll('.row button'))b.addEventListener('pointerdown',e=>e.preventDefault());
-$('keys').onclick=e=>{const k=e.target.dataset.k,c=$('cmd');if(!k)return;if(k==='↑')prev(-1);else c.setRangeText(k,c.selectionStart,c.selectionEnd,'end');c.focus()};
+$('keys').onclick=e=>press(e.target.dataset.k,$('cmd'));
 const go=()=>{const v=$('cmd').value;$('cmd').value='';run(v);if(['man','pn','guide'].every(x=>$(x).hidden)){$('cmd').focus();$('f').scrollIntoView({block:'nearest'})}};
 $('f').onsubmit=e=>{e.preventDefault();go()};$('run').onclick=go;
-$('cmd').onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();prev(e.key==='ArrowUp'?-1:1)}};
+$('cmd').onkeydown=arrows;
 $('bman').onclick=()=>openMan();$('bhint').onclick=hint;$('bans').onclick=answer;
 $('bask').onclick=()=>{const q=clean($('cmd').value).trim().replace(/^ask\b\s*/i,'');$('cmd').value='';if(q){hist.push('ask '+q);hi=hist.length}say('# ask'+(q?' '+q:''));ask(q)};
 $('find').oninput=e=>index(e.target.value);$('q').onclick=shut;
