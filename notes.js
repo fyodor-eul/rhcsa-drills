@@ -29,6 +29,7 @@ Object.assign(DEF, {
 const spec = (s, ok) => s.split('\n').flatMap(split).map(c => ({ ...parse(c), ok }));
 const A = (id, c, t, s, w, e = {}) => TASKS.push({ id, c, t, s, w, v: e.v, m: e.m, x: e.x && spec(e.x), a: [s, ...(e.alt || [])].map(x => spec(x, e.ok || '')) });
 // A task that writes lines of a file, then may run commands.
+globalThis.SPEC = spec; // incidents.js uses it too
 const rx = l => new RegExp('^' + l.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s*=\s*/g, '\\s*=\\s*').replace(/\s+/g, '\\s+') + '$');
 const F = (id, c, t, file, lines, after, w, e = {}) => TASKS.push({ id, c, t, s: lines.concat(after || []).join('\n'), w, v: e.v, m: e.m, x: e.x && spec(e.x), a: [after || '', ...(e.alt || [])].map(z => [...lines.map(l => ({ line: rx(l), file, cmd: '(line)' })), ...(z ? spec(z, e.ok || '') : [])]) });
 const reload = x => `firewall-cmd --permanent ${x}\nfirewall-cmd --reload`;
@@ -479,4 +480,8 @@ M('visudo', 'edit sudoers files safely', 'visudo [-f FILE]', '-f FILE :: edit th
 M('mkdir', 'make directories', 'mkdir [options] DIR', '-p :: create missing parents\n-m MODE :: set the mode', 'mkdir -p /srv/web/html');
 M('lsof', 'list open files and network connections', 'lsof [options]', '-i :: network files\n-P :: port numbers\n-n :: addresses as numbers\n-u USER :: files of a user', 'lsof -u anna', 'ss');
 M('ip', 'show and change addresses, routes and devices', 'ip {addr | route | link} [show]', 'addr show IF :: addresses\nroute :: routing table\nlink :: interfaces', 'ip route', 'nmcli');
+M('truncate', 'shrink or extend a file to a given size', 'truncate -s SIZE FILE', '-s SIZE :: the new size, 0 empties the file', 'truncate -s 0 old.log');
+M('df', 'show free space on filesystems', 'df [options] [PATH]', '-h :: readable units\n-T :: filesystem type\n-i :: inodes instead of space', 'df -hT /srv', 'mount');
+M('reboot', 'restart the machine', 'reboot', 'systemctl reboot :: the same\nsystemctl default :: leave emergency mode and go on with the boot', 'systemctl reboot', 'systemctl');
+M('ssh', 'log in to a remote machine', 'ssh [options] [USER@]HOST', '-p PORT :: port\n-i KEY :: private key file\n-v :: show what happens, for finding errors', 'ssh -p 2222 anna@web', 'ssh_config, sshd_config');
 }
