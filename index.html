@@ -52,13 +52,14 @@ form label{color:var(--red);font-weight:700}
 <header><h1>RHCSA typing drills</h1><select id="topic" aria-label="Topic"></select><p id="stat"></p></header>
 <p id="task" aria-live="polite"></p>
 <div id="log" role="log"></div>
-<form id="f"><label for="cmd">#</label><input id="cmd" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></form>
+<form id="f"><label for="cmd" id="ps">#</label><input id="cmd" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></form>
 <div class="row" id="keys"></div>
 <div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="bask">Copy</button><button id="run">Run</button></div>
-<p class="note">You are root. Commands are marked, not executed. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, hint, answer, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</p>
+<p class="note">You are root. Commands are marked, not executed. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, hint, answer, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</p>
 </main>
 <div id="man" hidden role="dialog" aria-label="Manual"><div class="in"><div class="bar"><input id="find" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="search, like man -k" aria-label="Search manual pages"><button id="q">q quit</button></div><div id="page"></div></div></div>
 <script src="core.js"></script>
+<script src="notes.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='rhcsa-drills-v1',DAYS=[1,2,4,8,16,30];
@@ -71,7 +72,9 @@ const pool=()=>TASKS.filter(t=>$('topic').value==='All topics'||t.c===$('topic')
 const due=t=>!st.p[t.id]||st.p[t.id].d<=today();
 function stat(){const p=pool(),n=st.day.d===today()?st.day.n:0;$('stat').textContent=`${n} answered today, ${p.filter(due).length} of ${p.length} to practise`}
 function say(s,c=''){const d=document.createElement('div');d.className=c;d.textContent=s;$('log').append(d);if(c!=='ai')ev.push(s);return d}
-function load(t){ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').textContent=t.t;$('log').textContent='';$('run').textContent='Run';stat()}
+function load(t){ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').textContent=t.t;$('log').textContent='';$('run').textContent='Run';stat();ps()}
+// The prompt is # for a command and + for a line of a file.
+function ps(){const x=!done&&cur.a.map((q,i)=>q[prog[i]]).find(x=>x?.line);$('ps').textContent=x?'+':'#';$('cmd').placeholder=x?'type a line of '+x.file:'type the command'}
 function next(){
  const p=pool().filter(t=>t!==cur),l=p.filter(due),r=t=>st.p[t.id]?st.p[t.id].b:.5;
  const src=l.length?l:p,m=Math.min(...src.map(r)),c=src.filter(t=>r(t)===m);
@@ -143,7 +146,8 @@ function run(raw){
  const r=mark(cur,prog,s);
  r.forEach(x=>say(x.m,x.k));
  if(r.some(x=>x.k==='bad'))miss++;
- if(cur.a.some((q,i)=>prog[i]===q.length)){say('Correct.','ok');finish(!miss&&!help)}
+ ps();
+ if(cur.a.some((q,i)=>prog[i]===q.length)){say('Correct.','ok');finish(!miss&&!help);ps()}
 }
 $('topic').innerHTML=['All topics',...new Set(TASKS.map(t=>t.c))].map(x=>`<option>${esc(x)}</option>`).join('');
 $('keys').innerHTML=['-','/',"'",'=','>','~','↑'].map(k=>`<button type="button" data-k="${esc(k)}" aria-label="${k==='↑'?'Previous command':esc(k)}">${esc(k)}</button>`).join('');

@@ -42,13 +42,18 @@ function split(line) {
     else if (c === '>') { let op = '>'; if (b === '2' || b === '&' || b === '1') { op = b === '1' ? '>' : b + '>'; b = ''; has = false } push(); if (line[i + 1] === '>') { op += '>'; i++ } want = op; i++ }
     else if (line.startsWith('&&', i)) { end(); i += 2 }
     else if (c === ';') { end(); i++ }
+    else if (c === '|' || (c === '&' && line[i + 1] !== '>')) { push(); w.push(c); i++ }
     else { b += c; has = true; i++ }
   }
-  end(); return cmds;
+  end();
+  // Expand sda{1,2}, as bash does.
+  for (const c of cmds) c.w = c.w.flatMap(x => { const m = x.match(/^([^{}]*)\{([^{}\s]+,[^{}]*)\}([^{}]*)$/); return m ? m[2].split(',').map(v => m[1] + v + m[3]) : [x] });
+  return cmds;
 }
 function parse({ w, r }) {
   w = [...w]; if (w[0] === 'sudo') w.shift();
-  const cmd = (w.shift() || '').replace(/^(\/usr)?\/s?bin\//, ''), d = DEF[cmd], o = {}, a = [];
+  const cmd = (w.shift() || '').replace(/^(\/usr)?\/s?bin\//, '').replace(/^yum$/, 'dnf'), d = DEF[cmd + ' ' + w[0]] || DEF[cmd], o = {}, a = [];
+  const set = (k, v) => { o[k] = typeof o[k] === 'string' && typeof v === 'string' ? [...o[k].split('\n'), v].sort().join('\n') : v };
   if (!d) return { cmd, o, a: w, r };
   if (cmd === 'tar' && w[0] && !w[0].startsWith('-')) w[0] = '-' + w[0];
   while (w.length) {
@@ -56,16 +61,34 @@ function parse({ w, r }) {
     if (t === '--') { a.push(...w); break }
     if (t.startsWith('--')) {
       const [, n, v] = t.match(/^--([^=]*)(?:=([\s\S]*))?$/), k = d.l?.[n] || n;
-      o[k] = v !== undefined ? v : (d.lv?.includes(n) || (k.length === 1 && d.v?.includes(k))) ? w.shift() ?? '' : true;
+      set(k, v !== undefined ? v : (d.lv?.includes(n) || (k.length === 1 && d.v?.includes(k))) ? w.shift() ?? '' : true);
     } else if (/^-[A-Za-z]/.test(t)) {
-      for (let j = 1; j < t.length; j++) { if (d.v?.includes(t[j])) { o[t[j]] = t.slice(j + 1) || w.shift() || ''; break } o[t[j]] = true }
+      for (let j = 1; j < t.length; j++) { if (d.v?.includes(t[j])) { set(t[j], t.slice(j + 1) || w.shift() || ''); break } o[t[j]] = true }
     } else a.push(cmd === 'systemctl' ? t.replace(/\.service$/, '') : t);
   }
-  return { cmd, o, a, r };
+  return tidy({ cmd, o, a, r });
 }
-const eq = (e, g) => e instanceof RegExp ? typeof g === 'string' && e.test(g) : e === g;
+// Different spellings of the same thing become one.
+function tidy(p) {
+  const { cmd, o } = p;
+  if (cmd === 'journalctl' && o.u) o.u = o.u.replace(/\.service$/, '');
+  if (cmd === 'setfacl') for (const k of ['m', 'x']) if (o[k]) {
+    let e = o[k].replace(/^(d|default):/, () => { o.d = true; return '' }).replace(/^user:/, 'u:').replace(/^group:/, 'g:').replace(/^mask:/, 'm:');
+    if (k === 'm') e = e.replace(/:([rwxX-]+)$/, (_, b) => ':' + b.replace(/-/g, ''));
+    o[k] = e;
+  }
+  if (/^(lv|vg)/.test(cmd)) {
+    for (const k of ['L', 'V', 's']) if (typeof o[k] === 'string') o[k] = o[k].toUpperCase().replace(/IB$/, '');
+    if (o.l) o.l = o.l.toUpperCase(); if (cmd === 'lvcreate' && o.l) o.l = o.l.replace(/^\+/, '');
+    p.a = p.a.map(x => x.replace(/^\/dev\/(?=[^/]+\/[^/]+$)(?!mapper)/, ''));
+  }
+  return p;
+}
+const bare = s => typeof s === 'string' && s.length > 1 ? s.replace(/\/$/, '') : s;
+const eq = (e, g) => e instanceof RegExp ? typeof g === 'string' && e.test(g) : bare(e) === bare(g);
 // Returns 3 for a match, 2 for wrong arguments, 1 for wrong options, 0 for another command.
 function fit(x, p) {
+  if (x.line) return p.cmd === 'echo' && p.r['>>'] === x.file && x.line.test(p.a.join(' ').trim()) ? 3 : 0;
   if (x.cmd !== p.cmd) return 0;
   if (x.fn) return x.fn(p) ? 3 : 1;
   const o = x.o || {}, ok = x.ok || '';
@@ -80,6 +103,16 @@ function fit(x, p) {
 }
 // Marks one typed line against a task, moving prog forward.
 function mark(task, prog, line) {
+  // A step may be a line of a file instead of a command.
+  const step = () => task.a.map((q, i) => q[prog[i]]).find(x => x?.line);
+  const now = step();
+  if (now) {
+    let hit = false;
+    task.a.forEach((q, i) => { const x = q[prog[i]]; if (x?.line?.test(line.trim())) { prog[i]++; hit = true } });
+    if (hit) { const n = step(); return task.a.some((q, i) => prog[i] === q.length) ? [] : [{ k: 'ok', m: n ? 'Good. Type the next line.' : 'Good. The file is done. Now the command.' }] }
+    if (/^(vi|vim|nano|visudo|crontab|systemctl)\b/.test(line.trim()) && /^(vi|vim|nano|visudo)\b|\b(-e|edit)\b/.test(line.trim())) return [{ k: 'dim', m: 'Editing ' + now.file + '. Type one line at a time.' }];
+    if (!/^(sudo )?echo\b/.test(line.trim())) return [{ k: 'bad', m: 'That is not the next line of ' + now.file + '. Check the spelling, the order and the separators. Try man or hint.' }];
+  }
   let cmds; try { cmds = split(line) } catch (e) { return [{ k: 'bad', m: String(e) }] }
   const out = [];
   for (const c of cmds) {
@@ -105,6 +138,7 @@ function mark(task, prog, line) {
 const C = (cmd, o, a, e) => ({ cmd, o, a, ...e });
 const FW = f => [[C('firewall-cmd', { permanent: true, ...f }), C('firewall-cmd', { reload: true })], [C('firewall-cmd', { permanent: true, ...f }), C('firewall-cmd', f)], [C('firewall-cmd', f), C('firewall-cmd', { permanent: true, ...f })], [C('firewall-cmd', f), C('firewall-cmd', { 'runtime-to-permanent': true })]];
 const LV = /^((\/dev\/)?vg_lab\/lv_data|\/dev\/mapper\/vg_lab-lv_data)$/, DLV = /^(\/dev\/vg_lab\/lv_data|\/dev\/mapper\/vg_lab-lv_data)$/;
+const FS = { line: /^(\/dev\/vg_lab\/lv_data|\/dev\/mapper\/vg_lab-lv_data)\s+\/data\s+xfs\s+defaults(\s+0\s+0)?$/, file: '/etc/fstab', cmd: '(line)' };
 const FIND = (path, pairs, redir) => ({ cmd: 'find', fn: p => { const s = ' ' + p.a.slice(1).join(' ') + ' '; return p.a[0]?.replace(/(.)\/$/, '$1') === path && pairs.every(x => s.includes(' ' + x + ' ')) && s.trim().split(' ').length === pairs.join(' ').split(' ').length && (!redir || p.r['>'] === redir) } });
 const NM = re => ({ cmd: 'nmcli', fn: p => re.test(p.a.join(' ')) });
 
@@ -128,7 +162,7 @@ const TASKS = [
   { id: 's1', c: 'Storage', t: 'Create volume group vg_lab from the partition /dev/vdb1.', a: [[C('vgcreate', {}, ['vg_lab', '/dev/vdb1'])]], x: [C('pvcreate', {}, ['/dev/vdb1'])], s: 'vgcreate vg_lab /dev/vdb1', v: 'vgs', w: 'vgcreate sets up the physical volume for you if pvcreate was not run.' },
   { id: 's2', c: 'Storage', t: 'Create a 500 MiB logical volume named lv_data in vg_lab.', a: [[C('lvcreate', { L: /^500(m|mib)?$/i, n: 'lv_data' }, ['vg_lab'], { ok: 'y' })]], s: 'lvcreate -L 500M -n lv_data vg_lab', v: 'lvs', w: 'Capital -L takes a size. Lowercase -l takes extents or a percentage.' },
   { id: 's3', c: 'Storage', t: 'Format the logical volume lv_data in vg_lab as XFS.', a: [[C('mkfs.xfs', {}, [DLV], { ok: 'f' })], [C('mkfs', { t: 'xfs' }, [DLV])]], s: 'mkfs.xfs /dev/vg_lab/lv_data', v: 'blkid', w: 'XFS can grow but cannot shrink.' },
-  { id: 's4', c: 'Storage', t: 'Make /dev/vg_lab/lv_data (XFS) mount at /data on every boot, then mount it using that entry. /data already exists.', a: [[{ cmd: 'echo', fn: p => /^(\/dev\/vg_lab\/lv_data|\/dev\/mapper\/vg_lab-lv_data)\s+\/data\s+xfs\s+defaults(\s+0\s+0)?$/.test(p.a.join(' ').trim()) && p.r['>>'] === '/etc/fstab' }, C('mount', { a: true })], [{ cmd: 'echo', fn: p => /^(\/dev\/vg_lab\/lv_data|\/dev\/mapper\/vg_lab-lv_data)\s+\/data\s+xfs\s+defaults(\s+0\s+0)?$/.test(p.a.join(' ').trim()) && p.r['>>'] === '/etc/fstab' }, C('mount', {}, ['/data'])]], x: [C('systemctl', {}, ['daemon-reload'])], s: "echo '/dev/vg_lab/lv_data /data xfs defaults 0 0' >> /etc/fstab\nmount -a", v: 'findmnt /data', w: 'mount -a tests fstab before you reboot. A bad entry can stop the machine booting.', m: 'fstab' },
+  { id: 's4', c: 'Storage', t: 'Make /dev/vg_lab/lv_data (XFS) mount at /data on every boot with the default options and no dump or check, then mount it using that entry. /data already exists.', a: [[FS, C('mount', { a: true })], [FS, C('mount', {}, ['/data'])]], x: [C('systemctl', {}, ['daemon-reload'])], s: '/dev/vg_lab/lv_data /data xfs defaults 0 0\nmount -a', v: 'findmnt /data', w: 'mount -a tests fstab before you reboot. A bad entry can stop the machine booting.', m: 'fstab' },
   { id: 's5', c: 'Storage', t: 'Grow lv_data in vg_lab by 200 MiB and resize its filesystem in the same command.', a: [[C('lvextend', { r: true, L: /^\+200(m|mib)?$/i }, [LV])]], s: 'lvextend -r -L +200M /dev/vg_lab/lv_data', v: 'df -h /data', w: '+200M adds to the size. 200M would mean the total size.' },
   { id: 's6', c: 'Storage', t: 'Prepare /dev/vdb2 as swap and turn it on now.', a: [[C('mkswap', {}, ['/dev/vdb2']), C('swapon', {}, ['/dev/vdb2'])]], s: 'mkswap /dev/vdb2\nswapon /dev/vdb2', v: 'swapon --show', w: 'To keep it after a reboot you also need an fstab line.' },
   { id: 'v1', c: 'Services', t: 'Start httpd now and at every boot, in one command.', a: [[C('systemctl', { now: true }, ['enable', 'httpd'])]], s: 'systemctl enable --now httpd', v: 'systemctl status httpd', w: 'enable is for boot and --now also starts it.' },
