@@ -19,7 +19,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Mono",ui-monospace,Menlo,monospace;overflow-x:clip}
 main,.in{max-width:760px;margin:auto;padding:12px 16px 32px}
-button,select,input{font:inherit;color:inherit}
+button,select,input,textarea{font:inherit;color:inherit}
 button,select{min-height:44px;background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:0 12px;cursor:pointer}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 [hidden]{display:none!important}
@@ -37,7 +37,7 @@ h1{font-size:17px;margin:0}
 .ok{color:var(--ok)}.bad{color:var(--red)}.dim{color:var(--dim)}
 form{display:flex;gap:8px;align-items:center;margin:6px 0 10px;border-bottom:1px solid var(--line)}
 form label{color:var(--red);font-weight:700}
-#cmd{flex:1;background:none;border:0;outline:0;height:44px;padding:0;caret-color:var(--red)}
+
 .row{display:flex;gap:6px;margin-bottom:8px}.row button{flex:1;padding:0 4px}#keys{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#keys button{flex:1 0 42px}
 #run{background:var(--red);border-color:var(--red);color:#1c1011;font-weight:700}
 .ai{background:var(--pane);border-radius:6px;padding:10px 12px;margin:6px 0}
@@ -71,16 +71,16 @@ form label{color:var(--red);font-weight:700}
 #man{z-index:3}
 .opt{display:block;width:100%;text-align:left;padding:10px 12px;margin:0 0 8px;line-height:1.4}.opt.y{border-color:var(--ok);color:var(--ok)}.opt.n{border-color:var(--red);color:var(--red)}.opt:disabled{cursor:default;opacity:1}
 #pb .q{font-size:19px;line-height:1.4;font-weight:500;margin:10px 0 14px}#pb .row{margin-top:12px}.pri{background:var(--red)!important;border-color:var(--red)!important;color:#1c1011!important;font-weight:700}
-#ql div{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}#qc{flex:1;background:none;border:0;outline:0;height:44px;padding:0;caret-color:var(--red)}
+#ql div{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 #req{list-style:none;margin:0 0 12px;padding:10px 12px;background:var(--pane);border-radius:6px;font-size:15px}#req li{display:flex;gap:10px;padding:3px 0}#req li::before{content:"[ ]";flex:none;color:var(--dim)}#req li.ok::before{content:"[x]";color:var(--ok)}
 #et{flex:1;font-size:15px;margin:0;align-self:center;overflow-wrap:anywhere}
 #ta{display:block;width:100%;height:34vh;min-height:170px;resize:vertical;background:var(--pane);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:16px/1.5 "Red Hat Mono",ui-monospace,Menlo,monospace;white-space:pre;overflow:auto;caret-color:var(--red)}
 #em{font-size:15px;margin:8px 0}#em div{overflow-wrap:anywhere;padding:2px 0}#ek{flex-wrap:wrap}#es{background:var(--pane);border-radius:6px;padding:12px;font-size:14px;line-height:1.55;margin:4px 0}
 /* syntax colours */
 .k{color:#8cc8ff}.o{color:#f2cd7c}.s{color:#cdb2f0}.p{color:#8fd9d0}.x{color:#ffa987}.r{color:var(--red)}
-.wrap{position:relative;flex:1;display:flex}.wrap .mir{position:absolute;inset:0;line-height:44px;white-space:pre;overflow:hidden;pointer-events:none}
-.wrap input{position:relative}.wrap input.hl{color:transparent;-webkit-text-fill-color:transparent}
-input::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1}
+/* A long command wraps. The textarea is see-through, and .mir behind it shows the same text in colour, so both must break lines in the same places. */.wrap{position:relative;flex:1;min-width:0;display:flex}#f label,#qf label{align-self:flex-start;line-height:44px}.wrap .mir,.wrap textarea{box-sizing:border-box;line-height:24px;padding:10px 0;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;tab-size:8}.wrap .mir{position:absolute;inset:0;pointer-events:none}
+.wrap textarea{position:relative;flex:none;width:100%;height:44px;margin:0;border:0;border-radius:0;outline:0;background:none;resize:none;overflow:hidden;caret-color:var(--red);-webkit-appearance:none}.wrap textarea.hl{color:transparent;-webkit-text-fill-color:transparent}
+input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1}
 /* As a Home Screen app the page starts right under the status bar, where iOS blurs it. */
 @media (display-mode:standalone){main{padding-top:30px}#man .in,#guide .in,#pn .in,#ed .in{padding-top:0}#man .bar,#guide .bar,#pn .bar,#ed .bar{padding-top:28px}}
 </style></head><body>
@@ -90,7 +90,7 @@ input::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1
 <p id="task" aria-live="polite"></p>
 <ul id="req" hidden></ul>
 <div id="log" role="log"></div>
-<form id="f"><label for="cmd" id="ps">#</label><span class="wrap"><span class="mir" aria-hidden="true"></span><input id="cmd" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></span></form>
+<form id="f"><label for="cmd" id="ps">#</label><span class="wrap"><span class="mir" aria-hidden="true"></span><textarea id="cmd" rows="1" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></textarea></span></form>
 <div class="row" id="keys"></div>
 <div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="bask">Copy</button><button id="run">Run</button></div>
 <p class="note">You are root. Most commands are marked, not executed. In Text tools, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, retry, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</p>
@@ -166,10 +166,14 @@ function hl(l){
 // Real tools colour the state of a unit, so this does too.
 const hlOut=x=>esc(x).replace(/active \(running\)|success$|200 OK/gm,'<span class="ok">$&</span>').replace(/(?<=: )failed|● .* failed/g,'<span class="r">$&</span>');
 const cmdHtml=x=>x.startsWith('# ')?'<span class="r">#</span> '+hl(x.slice(2)):x.split('\n').map(hl).join('\n');
-// Colours behind the input. If the line gets too long to line up safely, plain text is shown instead.
-const VAL=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
-function paint(i){const m=i.previousElementSibling,v=VAL.get.call(i),on=v&&i.scrollWidth<=i.clientWidth+1;i.classList.toggle('hl',!!on);m.innerHTML=on?hl(v):''}
-function live(i){Object.defineProperty(i,'value',{get(){return VAL.get.call(i)},set(v){VAL.set.call(i,v);paint(i)},configurable:true});i.addEventListener('input',()=>paint(i));paint(i)}
+// Colours behind the command line, which grows when a long command wraps.
+const VAL=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
+// iPhones put a few pixels inside every textarea that CSS cannot remove. Measure them, and make the box wider by the same amount.
+let TAP=null;
+function taPad(i){if(TAP!==null)return TAP;const b=document.createElement('textarea');b.rows=1;b.style.cssText='position:absolute;left:-999px;top:0;box-sizing:border-box;height:0;padding:0;border:0;margin:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/24px monospace';const s=document.createElement('span');s.style.cssText='position:absolute;left:-999px;font:16px/24px monospace';s.textContent='m'.repeat(20);document.body.append(b,s);const w=s.getBoundingClientRect().width;VAL.set.call(b,'m'.repeat(20));let k=0;for(;k<14;k++){b.style.width=w+k+.5+'px';if(b.scrollHeight<36)break}b.remove();s.remove();return TAP=k<14?k:0}
+function paint(i){const m=i.previousElementSibling,v=VAL.get.call(i),k=taPad();if(k){i.style.width=`calc(100% + ${k}px)`;i.style.margin=`0 ${-k/2}px`}i.classList.toggle('hl',!!v);m.innerHTML=v?hl(v):'';i.style.height='44px';if(v)i.style.height=Math.max(44,m.scrollHeight,i.scrollHeight)+'px'}
+function live(i){Object.defineProperty(i,'value',{get(){return VAL.get.call(i)},set(v){VAL.set.call(i,v);paint(i)},configurable:true});i.addEventListener('input',()=>{const v=VAL.get.call(i);if(v.includes('\n')){const p=i.selectionStart;VAL.set.call(i,v.replace(/\n/g,' '));i.setSelectionRange(p,p)}paint(i)});
+ const send=e=>{e.preventDefault();i.form.requestSubmit()};i.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)send(e)});i.addEventListener('beforeinput',e=>{if(/^insert(LineBreak|Paragraph)$/.test(e.inputType))send(e)});paint(i)}
 live($('cmd'));addEventListener('resize',()=>{paint($('cmd'));$('qc')&&paint($('qc'))});document.fonts?.ready.then(()=>paint($('cmd')));
 function say(s,c=''){const d=document.createElement('div');d.className=c==='cmd'?'':c;if(c==='cmd'||(!c&&s.startsWith('# ')))d.innerHTML=cmdHtml(s);else if(c==='out')d.innerHTML=hlOut(s);else d.textContent=s;$('log').append(d);if(c!=='ai')ev.push(s);return d}
 // Retry gives the same task once more. The answer is cleared away, and the score stays as it is.
@@ -322,7 +326,7 @@ function ask1(){
  if(x.q){const o=shuf(x.q[1].map((t,i)=>({t,i})));
   open(L.l.t,`<p class="dim">${qhead()}</p><p class="q">${esc(x.q[0])}</p>${o.map(a=>`<button class="opt" data-a="pick" data-n="${a.i}">${esc(a.t)}</button>`).join('')}<div id="qr" aria-live="polite"></div>`);return}
  L.prog=x.t.a.map(()=>0);L.err=0;
- open(L.l.t,`<p class="dim">${qhead()}, type the command</p><p class="q">${esc(x.t.t)}</p><div id="ql" role="log"></div><form id="qf"><label for="qc">#</label><span class="wrap"><span class="mir" aria-hidden="true"></span><input id="qc" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></span></form><div class="row" id="qk">${$('keys').innerHTML}</div><div class="row" id="qb"><button data-a="man">man</button><button data-a="show">Show answer</button><button class="pri" data-a="run">Run</button></div><div id="qr" aria-live="polite"></div>`);
+ open(L.l.t,`<p class="dim">${qhead()}, type the command</p><p class="q">${esc(x.t.t)}</p><div id="ql" role="log"></div><form id="qf"><label for="qc">#</label><span class="wrap"><span class="mir" aria-hidden="true"></span><textarea id="qc" rows="1" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></textarea></span></form><div class="row" id="qk">${$('keys').innerHTML}</div><div class="row" id="qb"><button data-a="man">man</button><button data-a="show">Show answer</button><button class="pri" data-a="run">Run</button></div><div id="qr" aria-live="polite"></div>`);
  $('qf').onsubmit=e=>{e.preventDefault();act('run')};
  for(const b of document.querySelectorAll('#qk button,#qb button'))b.addEventListener('pointerdown',e=>e.preventDefault());
  $('qk').onclick=e=>{e.stopPropagation();press(e.target.dataset.k,$('qc'))};$('qc').onkeydown=arrows;live($('qc'));$('qc').focus()}
