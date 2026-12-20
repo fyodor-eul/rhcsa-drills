@@ -43,6 +43,9 @@ form label{color:var(--red);font-weight:700}
 .ai{background:var(--pane);border-radius:6px;padding:10px 12px;margin:6px 0}
 #acts button{font-size:14px}
 .note{color:var(--dim);font-size:13px;margin-top:16px}
+/* On a phone the page is a box above the keyboard, and the extra keys sit on top of the keyboard. */
+#kbar{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;gap:1px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;background:#242124;border-top:1px solid #2f2b2e}#kbar[hidden]{display:none}#kbar::-webkit-scrollbar{display:none}#kbar button{flex:1 0 auto;min-width:42px;min-height:44px;border:0;border-radius:0;background:none;padding:0 10px;font-size:17px;color:#e9e4e5}#kbar button:active{background:#3a3639}
+body.app{overflow:hidden}body.app>main{position:fixed;left:0;right:0;top:0;height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}body.app>#pn{bottom:auto;height:100%}body.app #keys,body.app #qk{display:none}
 #man,#guide,#pn,#ed{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:2}
 #man .bar,#guide .bar,#pn .bar,#ed .bar{position:sticky;top:0;background:var(--bg);display:flex;gap:8px;padding:8px 0}
 #find,#gfind{flex:1;background:var(--pane);border:1px solid var(--line);border-radius:6px;height:44px;padding:0 12px}
@@ -95,6 +98,7 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="bask">Copy</button><button id="run">Run</button></div>
 <p class="note">You are root. Most commands are marked, not executed. In Text tools, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, retry, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</p>
 </main>
+<div id="kbar" hidden role="toolbar" aria-label="Extra keys"></div>
 <div id="man" hidden role="dialog" aria-label="Manual"><div class="in"><div class="bar"><input id="find" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="search, like man -k" aria-label="Search manual pages"><button id="q">q quit</button></div><div id="page"></div></div></div>
 <div id="pn" hidden role="dialog" aria-labelledby="pt"><div class="in"><div class="bar"><h2 id="pt"></h2><button id="pclose">Close</button></div><div id="pb"></div></div></div>
 <div id="ed" hidden role="dialog" aria-labelledby="et"><div class="in"><div class="bar"><h2 id="et"></h2><button id="eclose">Close</button></div>
@@ -439,7 +443,20 @@ const press=(k,c)=>{if(!k)return;if(k==='↑')prev(-1,c);else {c.setRangeText(k,
 const arrows=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();prev(e.key==='ArrowUp'?-1:1,e.target)}};
 for(const b of document.querySelectorAll('.row button'))b.addEventListener('pointerdown',e=>e.preventDefault());
 $('keys').onclick=e=>press(e.target.dataset.k,$('cmd'));
-const go=()=>{const v=$('cmd').value;$('cmd').value='';run(v);if(['man','pn','guide','ed'].every(x=>$(x).hidden)){$('cmd').focus();$('f').scrollIntoView({block:'nearest'})}};
+// The page cannot add keys to the iPhone keyboard itself, so this bar follows its top edge.
+const KB=['↑','-','/',"'",'|','$','{','}','>','~','*','=','"','←','→','<','&','(',')','[',']','\\','#',':','_','^'];
+$('kbar').innerHTML=KB.map(k=>`<button type="button" tabindex="-1" data-k="${esc(k)}" aria-label="${{'↑':'Previous command','←':'Left','→':'Right'}[k]||esc(k)}">${esc(k)}</button>`).join('');
+const typing=()=>{const a=document.activeElement;return $('man').hidden&&$('guide').hidden&&(a===$('qc')||a===$('cmd')&&$('pn').hidden)?a:null};
+for(const e of['pointerdown','mousedown'])$('kbar').addEventListener(e,x=>x.preventDefault());
+$('kbar').onclick=e=>{const k=e.target.dataset.k,c=typing()||($('qc')||$('cmd'));if(!k)return;if(k==='←'||k==='→'){const p=Math.max(0,c.selectionStart+(k==='←'?-1:1));c.setSelectionRange(p,p);return c.focus()}press(k,c)};
+if(matchMedia('(pointer:coarse)').matches&&window.visualViewport&&window===window.top){
+ const V=window.visualViewport,B=$('kbar');document.body.classList.add('app');let was=false;
+ const dock=()=>{const kb=innerHeight-V.height>120,a=kb&&!document.body.classList.contains('tt')&&typing();B.hidden=!a;const h=a?B.offsetHeight:0,y=V.offsetTop;
+  for(const x of[document.querySelector('main'),$('pn')]){x.style.height=V.height-h+'px';x.style.transform=y?`translateY(${y}px)`:''}
+  B.style.transform=`translateY(${y+V.height-h}px)`;if(a&&!was){const f=a.closest('form');f.nextElementSibling.nextElementSibling?.scrollIntoView({block:'nearest'});f.scrollIntoView({block:'nearest'})}was=!!a};
+ for(const e of['resize','scroll'])V.addEventListener(e,dock);addEventListener('resize',dock);for(const e of['focusin','focusout'])document.addEventListener(e,()=>setTimeout(dock));
+ const M=new MutationObserver(dock);M.observe(document.body,{attributes:true,attributeFilter:['class']});for(const i of['man','guide','pn'])M.observe($(i),{attributes:true,attributeFilter:['hidden']});dock()}
+const go=()=>{const v=$('cmd').value;$('cmd').value='';run(v);if(['man','pn','guide','ed'].every(x=>$(x).hidden)){$('cmd').focus();$('acts').scrollIntoView({block:'nearest'});$('f').scrollIntoView({block:'nearest'})}};
 $('f').onsubmit=e=>{e.preventDefault();go()};$('run').onclick=go;
 $('cmd').onkeydown=arrows;
 $('bman').onclick=()=>openMan();$('bhint').onclick=hint;$('bans').onclick=answer;
