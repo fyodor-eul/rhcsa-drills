@@ -93,7 +93,7 @@ input::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1
 <form id="f"><label for="cmd" id="ps">#</label><span class="wrap"><span class="mir" aria-hidden="true"></span><input id="cmd" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></span></form>
 <div class="row" id="keys"></div>
 <div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="bask">Copy</button><button id="run">Run</button></div>
-<p class="note">You are root. Most commands are marked, not executed. In Text tools, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</p>
+<p class="note">You are root. Most commands are marked, not executed. In Text tools, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, retry, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</p>
 </main>
 <div id="man" hidden role="dialog" aria-label="Manual"><div class="in"><div class="bar"><input id="find" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="search, like man -k" aria-label="Search manual pages"><button id="q">q quit</button></div><div id="page"></div></div></div>
 <div id="pn" hidden role="dialog" aria-labelledby="pt"><div class="in"><div class="bar"><h2 id="pt"></h2><button id="pclose">Close</button></div><div id="pb"></div></div></div>
@@ -129,7 +129,7 @@ const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.floor(Math.random(
 const bar=(x,n=10)=>{const f=x<1?Math.min(n-1,Math.round(x*n)):n;return'['+'#'.repeat(f)+'-'.repeat(n-f)+']'};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const today=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
-let cur,prog,miss,help,done,hist=[],hi=0,hints=0,ev=[],chat=[];
+let cur,prog,miss,help,done,again=false,hist=[],hi=0,hints=0,ev=[],chat=[];
 const left=()=>(st.set.ids||[]).filter(x=>!st.set.done.includes(x));
 const pool=()=>{const v=$('topic').value;return v===SET?left().map(x=>TASKS.find(t=>t.id===x)).filter(Boolean):v===ALL?TASKS:TASKS.filter(t=>t.c===v)};
 // Ten tasks a day: up to seven due reviews, then new ones from different topics.
@@ -172,7 +172,9 @@ function paint(i){const m=i.previousElementSibling,v=VAL.get.call(i),on=v&&i.scr
 function live(i){Object.defineProperty(i,'value',{get(){return VAL.get.call(i)},set(v){VAL.set.call(i,v);paint(i)},configurable:true});i.addEventListener('input',()=>paint(i));paint(i)}
 live($('cmd'));addEventListener('resize',()=>{paint($('cmd'));$('qc')&&paint($('qc'))});document.fonts?.ready.then(()=>paint($('cmd')));
 function say(s,c=''){const d=document.createElement('div');d.className=c==='cmd'?'':c;if(c==='cmd'||(!c&&s.startsWith('# ')))d.innerHTML=cmdHtml(s);else if(c==='out')d.innerHTML=hlOut(s);else d.textContent=s;$('log').append(d);if(c!=='ai')ev.push(s);return d}
-function load(t){$('req').hidden=true;ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').textContent=t.t;$('log').textContent='';$('run').textContent='Run';stat();ps()}
+// Retry gives the same task once more. The answer is cleared away, and the score stays as it is.
+const retry=()=>{if(inc)return inc.req?undefined:incLoad(inc);load(cur,true);say('Once more, from memory.','dim');$('cmd').focus()};
+function load(t,re=false){again=re;$('bans').textContent='Answer';$('req').hidden=true;ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').textContent=t.t;$('log').textContent='';$('run').textContent='Run';stat();ps()}
 // The prompt is # for a command and + for a line of a file.
 function ps(){if(inc){$('ps').textContent=S.edit?'+':'#';$('cmd').placeholder=inc.req?'type a command, or vim FILE':S.edit?'type a line of the file':'investigate, then fix';return}
  const x=!done&&cur.a.map((q,i)=>q[prog[i]]).find(x=>x?.line);$('ps').textContent=x?'+':'#';$('cmd').placeholder=x?'type a line of '+x.file:'type the command'}
@@ -190,10 +192,10 @@ function record(clean){const o=st.p[cur.id]||{b:0,d:0},ok=due(cur),b=!clean?0:ok
  if(st.day.d!==today())st.day={d:today(),n:0};st.day.n++;
  newSet();const was=left().length;if(left().includes(cur.id))st.set.done.push(cur.id);
  save();if(was&&!left().length)setDone();stat();return was&&!left().length}
-function finish(clean){done=true;const full=record(clean);say(cur.w,'dim');if(cur.v)say('Check it with: '+cur.v,'dim');
- say(clean?'Back in '+days(st.p[cur.id].d-today())+'. Press Next for another.':'This one comes back tomorrow. Press Next for another.','dim');$('run').textContent='Next';
+function finish(clean){done=true;const was=again,full=!was&&record(clean);$('bans').textContent='Retry';say(cur.w,'dim');if(cur.v)say('Check it with: '+cur.v,'dim');
+ say((was?(clean?'Good, that was from memory. ':''):clean?'Back in '+days(st.p[cur.id].d-today())+'. ':'This one comes back tomorrow. ')+'Press Next for another, or Retry to do it again.','dim');$('run').textContent='Next';
  if(full){say(`Today ${bar(1)} 10/10. Set complete.`,'ok full');say(`Streak: ${days(st.run.n)}. Best: ${days(st.run.best)}. See you tomorrow.`,'ok')}}
-function answer(){if(done)return;if(inc){const g=nextGoal(inc,S)[1];help=true;keep();say(inc.req?labGoalText(g):goalText(g),'cmd');say(g.path?'Open the file and write it to go on.':'Type it to go on.','dim');return}
+function answer(){if(done)return retry();if(inc){const g=nextGoal(inc,S)[1];help=true;keep();say(inc.req?labGoalText(g):goalText(g),'cmd');say(g.path?'Open the file and write it to go on.':'Type it to go on.','dim');return}
  say(cur.s,'cmd');finish(false)}
 function hint(){if(done)return;help=true;hints++;if(inc){const k=nextGoal(inc,S),g=k[1],f=S.hk===k[0];S.hk=k[0];say(f?'Look at: man '+(g.man||(Object.hasOwn(MAN,g.s.split(' ')[0])?g.s.split(' ')[0]:inc.gm||'systemctl')):g.h,'dim');return}
  const n=[...new Set(cur.s.split('\n').map(l=>l.split(' ')[0]))];
@@ -243,7 +245,7 @@ function runInc(s){const r=inc.req?labRun(inc,S,s):incRun(inc,S,s);miss=S.bad;r.
  const clean=!help&&!S.bad,o=st.inc[inc.id]||{};st.inc[inc.id]={n:(o.n||0)+1,c:o.c||clean};save();done=true;
  const m=Math.max(1,Math.round((Date.now()-t0)/6e4));
  say('Ticket closed in '+m+(m===1?' minute. ':' minutes. ')+(clean?'Solved clean: no hints, no harmful commands.':'Solved'+(help?' with help':'')+(S.bad?(help?' and ':' with ')+S.bad+(S.bad===1?' risky command':' risky commands'):'')+'.'),'ok full');
- say(inc.w,'dim');const g=GUIDE.find(g=>g.drills.includes(inc.d));say('Read more in Guide, '+g.t+'. Practise more in the topic '+inc.d+'.','dim');$('run').textContent='Next'}
+ say(inc.w,'dim');const g=GUIDE.find(g=>g.drills.includes(inc.d));say('Read more in Guide, '+g.t+'. Practise more in the topic '+inc.d+'.','dim');$('run').textContent='Next';$('bans').textContent='Retry'}
 // ---------- Labs
 const reqs=()=>{$('req').innerHTML=inc.req.map(([t,k])=>`<li class="${k.every(x=>S.done.has(x))?'ok':''}">${esc(t)}</li>`).join('');$('req').hidden=false};
 // A lab takes a while, so it is saved after every step.
@@ -415,8 +417,10 @@ function run(raw){
  if(/^ask\b/i.test(s))return ask(s.slice(3).trim());
  if(s==='guide'){$('bguide').click();return}
  if(s==='hint')return hint();if(s==='incidents')return incList();if(s==='labs')return labList();if(s==='progress')return progress();if(s==='learn')return learnList();if(s==='answer')return answer();if(s==='next')return inc?(inc.req?labList():incList()):next();
- if(s==='skip'){if(inc)return next();if(!done)record(false);return next()}
- if(done)return say('This one is finished. Press Next.','dim');
+ if(s==='skip'){if(inc)return next();if(!done&&!again)record(false);return next()}
+ if(s==='retry'&&(!inc||done))return retry();
+ if(done&&inc)return say('This one is finished. Press Next, or Retry.','dim');
+ if(done){again=true;done=false;miss=0;help=true;prog=cur.a.map(()=>0);$('run').textContent='Run';$('bans').textContent='Answer'}
  if(inc)return runInc(s);
  const r=mark(cur,prog,s);
  r.forEach(x=>say(x.m,x.k));
