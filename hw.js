@@ -46,7 +46,7 @@ const name = S => '/dev/' + (live(S)?.name || 'sdb'), P1 = S => { const d = live
 const good = S => { const d = live(S); return d?.parts.find(p => p.size * SEC >= G4) };
 LABS.unshift({
   id: 'h-disk', t: 'Add a disk to a server', d: 'Hardware', host: 'db01', sim: true, hw: true, goals: {}, req: [],
-  text: 'Ticket: the database on db01 needs its own disk, at least 400 GB. It reads and writes many small pieces all day, so it must be flash, not a hard disk.\nFit a disk from the shelf. Then give it one partition with XFS, mounted at /data.\nTap server to go to the machine. Look at what is in it before you switch it off.',
+  text: 'Ticket: the database on db01 needs its own disk, at least 400 GB. It reads and writes many small pieces all day, so it must be flash, not a hard disk.\nFit a disk from the shelf. Then give it one partition with XFS, mounted at /data.\nTap Server below to go to the machine. Look at what is in it before you switch it off.',
   setup(S) { S.os = osDisk(S, { sectors: 234441648, model: 'SSD-120S', serial: 'S120107', tran: 'sata' }); S.os.parts[1].lvm[0].g = 104; S.os.parts[1].lvm[1].g = 4; S.hw = new Hw(S, { shelf: ['hdd2t', 'sas960', 'ssd120', 'nvme1t', 'ssd480'] }) },
   checks: [
     ['Linux sees a new flash disk of at least 400 GB', S => !!live(S)],
