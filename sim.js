@@ -35,7 +35,7 @@ class Sim {
     });
     this.boot = mkfs({ '/vmlinuz-5.14.0-427.el9.x86_64': '', '/grub2/grub.cfg': '' });
     this.root.get('/root').m = 0o550; this.root.get('/tmp').m = 0o1777; for (const p of ['/home/student']) Object.assign(this.root.get(p), { u: 'student', g: 'student', m: 0o700 });
-    this.dev = { '/dev/mapper/rhel-root': { type: 'xfs', uuid: '0f7b3c11-root', fs: this.root, size: 17 }, '/dev/vda1': { type: 'xfs', uuid: '5c1e7a2d-boot', fs: this.boot, size: 1 } };
+    this.dev = {};
     this.pkgs = new Set(); this.units = {}; this.keys = new Set(['redhat']); this.fw = { run: null, perm: { services: ['cockpit', 'dhcpv6-client', 'ssh'], ports: [] } }; this.ctx = []; this.ports = [];
     this.bool = {}; this.boolp = {}; for (const b of BOOLS) { const [n, v] = b.split(':'); this.bool[n] = this.boolp[n] = v === 'on' }
     this.net = { hosts: { files01: '192.168.100.20', 'repo.example.com': '192.168.100.30', 'repo.lab.local': '192.168.100.31' }, http: { 'http://repo.lab.local/BaseOS': 'BaseOS', 'http://repo.lab.local/AppStream': 'AppStream' }, files: {}, nfs: {} };
@@ -46,7 +46,7 @@ class Sim {
   }
   // ---- boot
   bootUp() {
-    this.user = 'root'; this.cwd = '/root'; this.stack = []; this.code = 0; this.env = { HOME: '/root', USER: 'root', SHELL: '/bin/bash', PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin' }; this.up = Date.now(); this.journal = []; this.emergency = null; this.autofs = null; this.exports = [];
+    this.user = 'root'; this.cwd = '/root'; this.stack = []; this.code = 0; this.env = { HOME: '/root', USER: 'root', SHELL: '/bin/bash', PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin' }; this.up = Date.now(); this.journal = []; this.emergency = null; this.autofs = null; this.exports = []; this.syncDisks();
     this.mounts = [{ src: '/dev/mapper/rhel-root', dir: '/', type: 'xfs', opts: ['rw', 'relatime'], fs: this.root }]; this.host = (this.read('/etc/hostname') || 'localhost').trim();
     for (const u of Object.values(this.units)) { u.active = false; u.failed = false }
     this.bool = { ...this.boolp }; const sl = (this.read('/etc/selinux/config') || '').match(/^SELINUX=(\w+)/m); this.se = sl ? { enforcing: 'Enforcing', permissive: 'Permissive', disabled: 'Disabled' }[sl[1]] || 'Enforcing' : 'Enforcing';
@@ -91,7 +91,7 @@ class Sim {
   groupsOf(u) { const x = this.users().find(y => y.n === u), g = this.groups(); return [g.find(y => y.gid === x?.gid)?.n, ...g.filter(y => y.m.includes(u)).map(y => y.n)].filter(Boolean) }
   // ---- mounts
   fstab() { return (this.read('/etc/fstab') || '').split('\n').map((l, i) => { const f = l.trim().split(/\s+/); if (!l.trim() || l.trim()[0] === '#') return null; return f.length < 3 || f.length > 6 || (f[4] && !/^\d+$/.test(f[4])) || (f[5] && !/^\d+$/.test(f[5])) ? { bad: true, line: i + 1 } : { src: f[0], dir: f[1], type: f[2], opts: (f[3] || 'defaults').split(','), line: i + 1 } }).filter(Boolean) }
-  findDev(src) { const t = src.match(/^(UUID|LABEL)="?([^"]+)"?$/); if (t) return Object.entries(this.dev).find(([, d]) => d[t[1].toLowerCase()] === t[2]); return this.dev[src] ? [src, this.dev[src]] : null }
+  findDev(src) { const t = src.match(/^(UUID|LABEL)="?([^"]+)"?$/); if (t) return Object.entries(this.dev).find(([, d]) => d[t[1].toLowerCase()] === t[2]); if (this.dev[src]) return [src, this.dev[src]]; const p = /^\/dev\//.test(src) && this.look(src).abs; return p && this.dev[p] ? [p, this.dev[p]] : null }
   mount(src, dir, type, opts = [], auto) {
     dir = this.norm(dir); const d = this.look(dir), w = `mount: ${dir}: `, o = opts.flatMap(x => x.split(',')).filter(Boolean), ro = o.includes('ro'); let fs, ty = type, s = src, warn;
     if (!auto && !d.node) return w + 'mount point does not exist.'; if (!auto && d.node.k !== 'd') return w + 'mount point is not a directory.';
@@ -108,7 +108,7 @@ class Sim {
       const dv = this.findDev(src), f = !dv && this.look(src);
       if (!dv && /^(UUID|LABEL)=/.test(src)) return w + `can't find ${src}.`; if (!dv && !f.node) return w + `special device ${src} does not exist.`;
       if (bad) return generic(dv ? src : '/dev/loop0');
-      if (dv) { if (type && type !== 'auto' && type !== dv[1].type) return generic(dv[0]); fs = dv[1].fs; ty = dv[1].type; s = dv[0]; if (!fs) return generic(dv[0]) }
+      if (dv) { if (dv[1].pv) return w + `unknown filesystem type 'LVM2_member'.`; if (type && type !== 'auto' && type !== dv[1].type) return generic(dv[0]); fs = dv[1].fs; ty = dv[1].type; s = dv[0]; if (!fs) return generic(dv[0]) }
       else { if (f.node.iso === undefined) return f.node.k === 'd' ? w + `${src} is not a block device.` : generic('/dev/loop0'); if (type && !/^(iso9660|auto)$/.test(type)) return generic('/dev/loop0'); fs = f.node.iso; ty = 'iso9660'; s = f.abs; if (!ro) { warn = w + 'WARNING: source write-protected, mounted read-only.'; o.push('ro') } }
     }
     if (this.mounts.some(m => m.dir === dir && m.src === s)) return w + `${s} already mounted on ${dir}.`;

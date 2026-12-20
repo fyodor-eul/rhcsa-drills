@@ -50,6 +50,6 @@ R('b-home', {
 LABS.unshift({ id: 'b-free', t: 'Free practice', d: 'Sandbox', host: 'server1', sim: true, free: true, text: 'A clean RHEL 9 server with working repositories and an NFS server called files01. Nothing is graded. Try anything, and break it if you like.', setup(S) { iso(S); online(S); share(S, '/srv/share', { '/readme.txt': 'Shared by files01\n' }); share(S, '/srv/docs', { '/handbook.txt': 'Company handbook\n' }) }, checks: [], steps: [], goals: {}, req: [], w: '' });
 }
 // Builds the server again from what was typed.
-function simReplay(lab, log) { const S = new Sim(lab); for (const x of log || []) { if (typeof x === 'string') { S.run(x); if (S.act === 'boot') S.bootUp(); S.editor = null } else S.save(x.w, x.c) } S.act = null; return S }
+function simReplay(lab, log) { const S = new Sim(lab); for (const x of log || []) { if (typeof x === 'string') { S.run(x); if (S.act === 'boot') S.bootUp(); if (S.act === 'off') S.powerOff(); S.act = null; S.editor = null } else if (x.int) S.pending = null; else if (x.hw) S.hw?.do(x.hw, S); else S.save(x.w, x.c) } S.act = null; return S }
 // Grades a copy, then restarts the copy and grades it again.
 function simGrade(lab, log) { const S = simReplay(lab, log); const a = lab.checks.map(c => !!c[1](S)); S.bootUp(); const b = S.emergency ? lab.checks.map(() => false) : lab.checks.map(c => !!c[1](S)); return { rows: lab.checks.map((c, i) => ({ t: c[0], now: a[i], boot: b[i] })), ok: a.every(Boolean) && b.every(Boolean), emergency: !!S.emergency } }

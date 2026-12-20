@@ -106,7 +106,9 @@ input::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1
 <script src="labs.js"></script>
 <script src="sim.js"></script>
 <script src="cmds.js"></script>
+<script src="disks.js"></script>
 <script src="simlabs.js"></script>
+<script src="hw.js"></script>
 <script src="vim.js"></script>
 <script src="term.js"></script>
 <script src="lessons.js"></script>
@@ -257,8 +259,8 @@ function labEnd(){
  say('Lab finished in '+m+(m===1?' minute':' minutes')+(clean?', with no help.':'. Do it again without help to make it clean.'),'ok full');say(inc.w,'dim');$('run').textContent='Next'}
 function labList(){
  const ok=LABS.filter(l=>st.labs[l.id]?.n),N=LABS.filter(l=>!l.free).length,by={};LABS.forEach(l=>(by[l.d]??=[]).push(l));
- const row=l=>{const o=st.labs[l.id]||{};return`<button class="li" data-lab="${l.id}">${esc(l.t)}<span${o.n?' class="ok"':''}>${l.sim?'Terminal'+(l.free?'':', '):''}${l.free?'':l.sim&&!o.n?(o.h?.length?'in progress':'not done yet'):o.s?'In progress, '+o.s.done.length+' of '+Object.keys(l.goals).length+' steps':o.n?(o.c?'Done without help':'Done with help')+', best '+o.b+' min':Object.keys(l.goals).length+' steps'}</span></button>`};
- open('Labs',`<p>${bar(ok.length/N)} ${ok.length} of ${N} done. Each lab is a whole setup, as in the exam. Those marked terminal run on a simulated server: use any way that works, then type grade.</p>${Object.entries(by).map(([d,a])=>`<h3>${esc(d)}</h3>${a.map(row).join('')}`).join('')}`)}
+ const row=l=>{const o=st.labs[l.id]||{};return`<button class="li" data-lab="${l.id}">${esc(l.t)}<span${o.n?' class="ok"':''}>${l.sim?'Terminal'+(l.free?'':', '):''}${l.free?'':l.sim&&!o.n?(o.h?.length?'in progress':'not done yet'):o.s?'In progress, '+o.s.done.length+' of '+Object.keys(l.goals).length+' steps':o.n?(o.c?(l.hw?'Done cleanly':'Done without help'):(l.hw?'Done, with hints or slips':'Done with help'))+', best '+o.b+' min':Object.keys(l.goals).length+' steps'}</span></button>`};
+ open('Labs',`<p>${bar(ok.length/N)} ${ok.length} of ${N} done. Each lab is a whole setup, as in the exam. Those marked terminal run on a simulated server: use any way that works, then type grade. Hardware jobs also take you to the machine itself.</p>${Object.entries(by).map(([d,a])=>`<h3>${esc(d)}</h3>${a.map(row).join('')}`).join('')}`)}
 // The editor
 const fixDash=t=>t.replace(/[—–]/g,'--').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
 const eg=()=>inc.goals[S.edit.k];
