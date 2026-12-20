@@ -29,12 +29,12 @@ h1{font-size:17px;margin:0}
 #stat{color:var(--dim);font-size:14px;margin:0;flex-basis:100%}
 #nav{display:flex;gap:6px;flex-basis:100%}#nav button{flex:1 1 auto;font-size:14px;padding:0 2px}
 #topic{flex:0 1 200px}header h1{flex:none}header{flex-wrap:wrap}#task{white-space:pre-line}
-.out{white-space:pre!important;overflow-x:auto;overflow-wrap:normal!important;font-size:13px;color:var(--dim)}
+.out{white-space:pre!important;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;overflow-wrap:normal!important;font-size:13px;color:var(--dim)}
 .full{font-weight:700}
 #task{font-size:19px;line-height:1.4;font-weight:500;margin:14px 0 12px}
 #log{font-size:15px}
 #log div{white-space:pre-wrap;overflow-wrap:anywhere}
-.ok{color:var(--ok)}.bad{color:var(--red)}.dim{color:var(--dim)}
+.ok{color:var(--ok)}.bad{color:var(--red)}.warn{color:#f2cd7c}.dim{color:var(--dim)}
 form{display:flex;gap:8px;align-items:center;margin:6px 0 10px;border-bottom:1px solid var(--line)}
 form label{color:var(--red);font-weight:700}
 
@@ -355,7 +355,7 @@ function act(a,b){
  if(a==='run'){
   const s=clean($('qc').value).trim();$('qc').value='';if(!s)return;hist.push(s);hi=hist.length;qsay('# '+s);
   const w=s.split(/\s+/);if(w[0]==='man'){const k=w.slice(1).filter(y=>!/^\d$/.test(y)).join('-');if(w[1]==='-k'){openMan();$('find').value=w.slice(2).join(' ');return index($('find').value)}return Object.hasOwn(MAN,k)?openMan(k):qsay('No manual entry for '+k,'bad')}
-  mark(x.t,L.prog,s).forEach(r=>{qsay(r.m,r.k);if(r.k==='bad')L.err++});
+  mark(x.t,L.prog,s).forEach((r,i,a)=>{qsay(r.m,r.k);if(!i&&a.some(x=>/bad|warn/.test(x.k)))L.err++});
   if(x.t.a.some((q,i)=>L.prog[i]===q.length))return end(true);
   $('qc').focus()}}
 $('blearn').onclick=learnList;
@@ -428,7 +428,7 @@ function run(raw){
  if(inc)return runInc(s);
  const r=mark(cur,prog,s);
  r.forEach(x=>say(x.m,x.k));
- if(r.some(x=>x.k==='bad'))miss++;
+ if(r.some(x=>/bad|warn/.test(x.k)))miss++;
  ps();
  if(cur.a.some((q,i)=>prog[i]===q.length)){say('Correct.','ok');finish(!miss&&!help);ps()}
 }

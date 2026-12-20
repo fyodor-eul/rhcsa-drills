@@ -185,7 +185,7 @@ class Sim {
   }
   simple(t, inp, buf) {
     const w = [], red = []; for (let i = 0; i < t.length; i++) { const x = t[i]; if (x.op) { if (x.here !== undefined) { inp = x.here; continue } const f = t[++i]; if (!f || f.op) { this.out.push("-bash: syntax error near unexpected token `newline'\n"); return 2 } red.push([x.op, this.expand(f.w).join(' ')]) } else w.push(...this.expand(x.w, !w.length)) }
-    let o1 = s => buf ? buf.push(s) : this.out.push(s), o2 = s => this.out.push(s), tty = !buf;
+    let o1 = s => buf ? buf.push(s) : this.out.push(s), o2 = s => { (this.errs ??= []).push(s); this.out.push(s) }, tty = !buf;
     const file = (p, app) => { if (p === '/dev/null') return () => { }; const e = this.write(p, app ? '' : '', app); if (e) { this.out.push(`-bash: ${p}: ${e}\n`); return null } return s => this.write(p, stripAnsi(s), true) };
     for (const [op, p] of red) { if (op === '<') { const c = this.read(p); if (c === null) { this.out.push(`-bash: ${p}: ${enoent}\n`); return 1 } inp = c; continue } if (op === '2>&1') { o2 = o1; continue } const f = file(p, op.endsWith('>>')); if (!f) return 1; if (op[0] === '2') o2 = f; else if (op[0] === '&') { o1 = o2 = f; tty = false } else { o1 = f; tty = false } }
     while (w.length && /^[A-Za-z_]\w*=/.test(w[0])) { const [k, ...v] = w.shift().split('='); this.env[k] = v.join('=') }

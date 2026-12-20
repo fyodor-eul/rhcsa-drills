@@ -15,12 +15,14 @@ function runOn(line) {
   const S = new Sim({ setup: SAMPLE, host: 'sample' }); const now = Date.now(), out = stripAnsi(S.run(line).join('')).split('\n').map(l => l.trimEnd()).join('\n').replace(/\s+$/, '');
   const norm = c => { if (!isBin(c)) return c; const k = binKind(c), i = binIn(c); if (k === 'TA' || k === 'ZI') return k + JSON.stringify(JSON.parse(i).filter(x => k === 'TA' || x.k !== 'd').map(x => [x.p.replace(/^\.\//, ''), x.k, x.c, x.m]).sort()); return k + norm(i) };
   const tree = [...S.root].filter(([p]) => !/^\/(var\/log|dev|run|proc|sys|etc\/ssh)\b/.test(p)).map(([p, n]) => `${p} ${n.k} ${n.m} ${n.u} ${n.g} ${/^\/root\/\.?$/.test(p) || n.k === 'd' && now - n.t < 3e5 || isBin(n.c || '') ? '' : Math.round((now - n.t) / 6e5)} ${n.sz || ''} ${n.keep || ''} ${norm(n.c || '')}`).sort().join('\n');
-  return { out, tree, cwd: S.cwd };
+  return { out, tree, errs: new Set((S.errs || []).flatMap(x => stripAnsi(x).split('\n').map(l => l.trimEnd())).filter(l => l && !/Removing leading|replaced with/.test(l))) };
 }
-// '' when the line does the same as the answer, else what to tell the person.
+// null when the line does the same as the answer. Else what to show: the output, error lines apart from it, and then what is wrong.
 function runSame(task, line) {
-  if (line.trim() === task.s) return ''; const a = task.res ??= runOn(task.s), b = runOn(line); if (a.tree === b.tree && (a.out === b.out || ((!a.out || /^\s+adding/.test(a.out)) && !/cannot|rror|denied|No such/.test(b.out)))) return ''; const show = b.out.split('\n').slice(0, 4).map(l => l.length > 60 ? l.slice(0, 60) + '…' : l).join('\n');
-  return (a.out === b.out ? (b.out ? 'What it prints is right, but the files are not as they should be.' : 'It ran, but the files are not as they should be.') : b.out ? 'It ran, but the result is different. Yours gives:\n' + show : a.out ? 'It ran, but it printed nothing.' : 'It ran, but the result is different.');
+  if (line.trim() === task.s) return null; const a = task.res ??= runOn(task.s), b = runOn(line); if (a.tree === b.tree && (a.out === b.out || ((!a.out || /^\s+adding/.test(a.out)) && !/cannot|rror|denied|No such/.test(b.out)))) return null;
+  const r = [], L = b.out ? b.out.split('\n') : []; for (const l of L.slice(0, 20)) { const k = l.startsWith('-bash:') || b.errs.has(l) ? 'bad' : 'out'; r.at(-1)?.k === k ? r.at(-1).m += '\n' + l : r.push({ k, m: l }) } if (L.length > 20) r.push({ k: 'dim', m: `and ${L.length - 20} more lines` });
+  if (r.length && r.every(x => x.k === 'bad')) return r;
+  r.push({ k: 'warn', m: a.out === b.out ? (b.out ? 'The output is right, but the files are not as they should be.' : 'It ran, but the files are not as they should be.') : b.out ? 'It ran, but this is not the result the task asks for.' : 'It ran, but it printed nothing.' }); return r;
 }
 {
 const A = (id, c, t, s, w, e = {}) => TASKS.push({ id, c, t, s, w, run: !e.alt, m: e.m, a: [s, ...(e.alt || [])].map(x => split(x).map(y => ({ ...parse(y), ok: e.ok || '' }))) });
