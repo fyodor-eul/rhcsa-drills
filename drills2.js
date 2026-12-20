@@ -1,0 +1,251 @@
+// Drills, manual pages, guide and lessons for text tools, finding, archives and performance.
+// Drills with run: true are marked by result. Your line and the answer both run on a small sample server, and the results must be the same.
+const SAMPLE = S => {
+  const put = (p, c, o = {}) => { const q = p.split('/'); for (let i = 2; i < q.length; i++) { const d = q.slice(0, i).join('/'); if (!S.root.get(d)) S.root.set(d, { ...mkNode('d'), t: Date.now() - 50 * 864e5 }) } const { age = 1, ...x } = o; S.root.set(p, { ...mkNode(x.k || 'f'), c: c || '', ...x, t: Date.now() - age * 864e5 }) };
+  S.root.get('/etc/passwd').c += 'sara:x:1001:1001::/home/sara:/bin/bash\nomar:x:1002:1002::/home/omar:/bin/sh\n'; S.root.get('/etc/group').c += 'sara:x:1001:\nomar:x:1002:\n'; for (const u of ['sara', 'omar']) put('/home/' + u, '', { k: 'd', u, g: u, m: 0o700 });
+  put('/root/staff.csv', 'name,dept,pay\nsara,it,4200\nomar,hr,3100\nmei,it,5100\nlina,ops,3900\njon,hr,3300\n'); put('/root/names.txt', 'mei\nsara\nomar\nmei\njon\nsara\nmei\n'); put('/root/sizes.txt', '10 logs\n9 mail\n120 web\n33 db\n');
+  put('/root/app.conf', '# main settings\nport = 8080\nhost = old.lab.local\n\n# backup of old.lab.local\nbackup = old.lab.local, old.lab.local\ndebug = yes\n'); put('/root/app.conf.new', '# main settings\nport = 9090\nhost = old.lab.local\n\n# backup of old.lab.local\nbackup = old.lab.local, old.lab.local\ndebug = yes\n');
+  put('/root/app.log', '08:00 INFO start\n08:10 ERROR mail: refused\n08:10 INFO retry in 5 s\n08:12 error text in lower case\n08:30 WARN slow\n08:41 ERROR db: timeout\n08:41 INFO retry in 9 s\n08:59 INFO end\n');
+  put('/root/access.log', ['10.0.0.5 - - "GET / HTTP/1.1" 200 512', '10.0.0.9 - - "GET /admin HTTP/1.1" 403 99', '10.0.0.5 - - "GET /cart HTTP/1.1" 500 12', '10.0.0.7 - - "POST /login HTTP/1.1" 200 77', '10.0.0.5 - - "GET /x HTTP/1.1" 404 5', '10.0.0.9 - - "GET /help HTTP/1.1" 200 1024'].join('\n') + '\n');
+  put('/srv/www/index.html', '<h1>hi</h1>\n', { age: .2 }); put('/srv/www/about.html', '<p>about</p>\n<!-- TODO photo -->\n', { age: 20 }); put('/srv/www/img/Logo.PNG', 'img', { age: 100 }); put('/srv/www/img/photo.png', 'img', { sz: 157286400, age: 3, u: 'sara', g: 'sara' }); put('/srv/www/empty.txt', '', { age: 9 }); put('/srv/www/cache', '', { k: 'd' }); put('/srv/www/cache/a.tmp', 'x', { age: 12 }); put('/srv/www/cache/b.tmp', 'y', { age: .1 }); put('/srv/www/open.sh', '#!/bin/bash\n# TODO fix\necho\n', { m: 0o777, age: 8 }); put('/srv/www/conf/site.conf', 'listen = 80\n', { age: 2, u: 'omar', g: 'omar', m: 0o640 }); put('/srv/www/conf/latest', 'site.conf', { k: 'l', m: 0o777 });
+  put('/usr/bin/passwd', 'ELF', { m: 0o4755, age: 300 }); put('/usr/bin/su', 'ELF', { m: 0o4755, age: 300 }); put('/usr/bin/less', 'ELF', { m: 0o755, age: 300 }); put('/backup', '', { k: 'd' }); put('/root/docs/a.txt', 'a\n'); put('/root/docs/b.txt', 'b\n'); put('/root/docs/tmp/c.tmp', 'c\n');
+  const L = [['docs', 'd'], ['docs/a.txt', 'f', 'old a\n'], ['docs/b.txt', 'f', 'old b\n'], ['docs/notes/todo.txt', 'f', 'todo\n']].map(([p, k, c]) => ({ p, k, m: k === 'd' ? 0o755 : 0o644, u: 'root', g: 'root', c: c || '', t: Date.now() - 9 * 864e5 })); put('/backup/docs.tar.gz', '\x1fGZ\x1fTA' + JSON.stringify(L)); put('/root/site.zip', '\x1fZI' + JSON.stringify(L.slice(1))); put('/root/old.log.gz', '\x1fGZ08:00 ERROR disk\n08:01 INFO ok\n'); put('/root/big.log', 'x\n'.repeat(400)); put('/srv/app/debug.log', 'DEBUG\n', { sz: 4e9, keep: 1 }); S.locdb = ['/etc/ssh/sshd_config', '/root/staff.csv'];
+};
+function runOn(line) {
+  const S = new Sim({ setup: SAMPLE, host: 'sample' }); const now = Date.now(), out = stripAnsi(S.run(line).join('')).split('\n').map(l => l.trimEnd()).join('\n').replace(/\s+$/, '');
+  const norm = c => { if (!isBin(c)) return c; const k = binKind(c), i = binIn(c); if (k === 'TA' || k === 'ZI') return k + JSON.stringify(JSON.parse(i).filter(x => k === 'TA' || x.k !== 'd').map(x => [x.p.replace(/^\.\//, ''), x.k, x.c, x.m]).sort()); return k + norm(i) };
+  const tree = [...S.root].filter(([p]) => !/^\/(var\/log|dev|run|proc|sys|etc\/ssh)\b/.test(p)).map(([p, n]) => `${p} ${n.k} ${n.m} ${n.u} ${n.g} ${/^\/root\/\.?$/.test(p) || n.k === 'd' && now - n.t < 3e5 || isBin(n.c || '') ? '' : Math.round((now - n.t) / 6e5)} ${n.sz || ''} ${n.keep || ''} ${norm(n.c || '')}`).sort().join('\n');
+  return { out, tree, cwd: S.cwd };
+}
+// '' when the line does the same as the answer, else what to tell the person.
+function runSame(task, line) {
+  if (line.trim() === task.s) return ''; const a = task.res ??= runOn(task.s), b = runOn(line); if (a.tree === b.tree && (a.out === b.out || ((!a.out || /^\s+adding/.test(a.out)) && !/cannot|rror|denied|No such/.test(b.out)))) return ''; const show = b.out.split('\n').slice(0, 4).map(l => l.length > 60 ? l.slice(0, 60) + '…' : l).join('\n');
+  return (a.out === b.out ? (b.out ? 'What it prints is right, but the files are not as they should be.' : 'It ran, but the files are not as they should be.') : b.out ? 'It ran, but the result is different. Yours gives:\n' + show : a.out ? 'It ran, but it printed nothing.' : 'It ran, but the result is different.');
+}
+{
+const A = (id, c, t, s, w, e = {}) => TASKS.push({ id, c, t, s, w, run: !e.alt, m: e.m, a: [s, ...(e.alt || [])].map(x => split(x).map(y => ({ ...parse(y), ok: e.ok || '' }))) });
+const T = 'Text tools', P = 'Performance', F = 'Files', Z = 'Archives';
+// ---------- grep
+A('tx1', T, 'Show the lines of app.log with ERROR in capitals, with their line numbers.', 'grep -n ERROR app.log', '-n puts the line number first. Without -i, grep minds capitals.');
+A('tx2', T, 'Show the lines of app.log with error, in small or capital letters.', 'grep -i error app.log', '-i ignores the difference between small and capital letters.');
+A('tx3', T, 'Show each ERROR line of app.log and the one line after it.', 'grep -A1 ERROR app.log', '-A is after, -B is before, and -C is both. -- separates the groups.');
+A('tx4', T, 'Show app.conf without comment lines and without empty lines.', "grep -Ev '^(#|$)' app.conf", '-v turns the match around. -E lets you use | for or.', {});
+A('tx5', T, 'Count the lines of app.log that contain INFO.', 'grep -c INFO app.log', '-c counts the lines, not the words. grep INFO app.log | wc -l does the same.');
+A('tx6', T, 'List only the names of the files under /srv/www that contain TODO.', 'grep -rl TODO /srv/www', '-r goes into directories, and -l prints only the names.');
+A('tx7', T, 'Print only the IP address at the start of each line of access.log, with grep or another tool.', "grep -oE '^[0-9.]+' access.log", '-o prints only the part that matches, not the whole line.');
+// ---------- cut, sort, uniq, tr, wc
+A('tx8', T, 'staff.csv has lines like sara,it,4200. Print the first and the third column, with the comma.', 'cut -d, -f1,3 staff.csv', '-d is the separator, and -f the columns you want.');
+A('tx9', T, 'Print the login name and the shell of every user in /etc/passwd, like root:/bin/bash.', 'cut -d: -f1,7 /etc/passwd', 'The separator in /etc/passwd is a colon. The name is column 1 and the shell is column 7.');
+A('tx10', T, 'sizes.txt has lines like 120 web. Sort it by number, the largest first.', 'sort -rn sizes.txt', 'Without -n, 9 comes after 120, because sort compares text. -r turns the order around.');
+A('tx11', T, 'Print each name in names.txt only once, sorted.', 'sort -u names.txt', 'sort names.txt | uniq gives the same. uniq alone only sees doubles that stand next to each other.');
+A('tx12', T, 'Count how often each name is in names.txt, the most frequent first.', 'sort names.txt | uniq -c | sort -rn', 'Learn this line by heart: sort, uniq -c, sort -rn. It answers most questions about logs.');
+A('tx13', T, 'Sort staff.csv by the third column as numbers, the smallest first.', 'sort -t, -k3 -n staff.csv', '-t is the separator, and -k the column. The title line counts as 0.');
+A('tx14', T, 'Print names.txt in capital letters.', "tr 'a-z' 'A-Z' < names.txt", 'tr changes single characters. It takes no file name, so use < or a pipe.');
+A('tx15', T, 'Print the number of lines in access.log, only the number.', 'wc -l < access.log', 'With the file name as an argument, wc prints the name too.');
+// ---------- sed
+A('tx16', T, 'Print lines 2 to 4 of app.log with sed.', "sed -n '2,4p' app.log", '-n stops sed from printing every line. p prints the ones you name.');
+A('tx17', T, 'Change old.lab.local to new.lab.local everywhere in app.conf, in the file itself.', "sed -i 's/old.lab.local/new.lab.local/g' app.conf", '-i writes to the file. Without g, only the first match on each line changes.');
+A('tx18', T, 'In app.conf, change the port to 9090 in the file itself, and keep a copy of the old file as app.conf.bak.', "sed -i.bak 's/^port = .*/port = 9090/' app.conf", 'The word after -i is the ending for the backup. .* means: the rest of the line.');
+A('tx19', T, 'Delete all lines that start with # from app.conf, in the file itself.', "sed -i '/^#/d' app.conf", 'A pattern before the command picks the lines. d deletes them.');
+A('tx20', T, 'Add the line timeout = 30 after the port line of app.conf, in the file itself.', "sed -i '/^port/a timeout = 30' app.conf", 'a adds after the line, and i before it.');
+// ---------- awk
+A('tx21', T, 'Print the first word and the last word of each line of access.log, with a space between them.', "awk '{print $1, $NF}' access.log", '$1 is the first column. NF is the number of columns, so $NF is the last one.');
+A('tx22', T, 'Print the login names of all users in /etc/passwd with a UID of 1000 or more.', "awk -F: '$3 >= 1000 {print $1}' /etc/passwd", '-F sets the separator. The test before the braces picks the lines. The system user nobody has 65534, so it is in the list too.');
+A('tx23', T, 'Print the total of the third column of staff.csv.', "awk -F, '{s += $3} END {print s}' staff.csv", 'END runs once, after the last line. The title counts as 0.');
+A('tx24', T, 'Print the second column of staff.csv, but skip the title line.', "awk -F, 'NR > 1 {print $2}' staff.csv", 'NR is the number of the line. tail -n +2 staff.csv | cut -d, -f2 works too.');
+A('tx25', T, 'In access.log, the status code is the column before the last. Print the lines with a status of 400 or more.', "awk '$(NF-1) >= 400' access.log", 'Without braces, awk prints the whole line.');
+A('tx26', T, 'Print the 2 addresses with the most lines in access.log, with their counts.', "awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -2", 'One small tool after another. Build it step by step, and look at the output after each one.');
+A('tx27', T, 'Show the difference between app.conf and app.conf.new.', 'diff app.conf app.conf.new', '< is a line of the first file, and > of the second. diff -u gives the form that patches use.');
+A('tx28', T, 'Sort names.txt, show it on the screen, and save it in sorted.txt, all in one line.', 'sort names.txt | tee sorted.txt', 'tee writes to the file and passes everything on. tee -a adds to the file.');
+// ---------- find and copy
+A('f20', F, 'Find all files and directories under /srv/www whose name ends in .png, in small or capital letters.', "find /srv/www -iname '*.png'", '-iname ignores capitals. Quote the star, or the shell replaces it first.');
+A('f9', F, 'Find regular files under /srv/www that changed in the last 24 hours.', 'find /srv/www -type f -mtime -1', '-mtime counts days. -1 is less than one day ago, and +7 is more than seven days ago. -mmin counts minutes.');
+A('f10', F, 'Delete the files that end in .tmp under /srv/www and are older than 7 days.', "find /srv/www -type f -name '*.tmp' -mtime +7 -delete", 'Run it without -delete first, and read the list. -delete must come last.');
+A('f11', F, 'Find all regular files under /usr with the set-UID bit.', 'find /usr -type f -perm -4000', 'The dash means: at least these bits. Without it, the mode must be exactly 4000.');
+A('f12', F, 'Find the empty regular files under /srv/www.', 'find /srv/www -type f -empty', 'Without -type f you also get empty directories.');
+A('f13', F, 'Copy every regular file under /srv/www that belongs to sara to /backup.', "find /srv/www -type f -user sara -exec cp {} /backup \\;", '{} is the file that was found. \\; ends the command.');
+A('f14', F, 'Find regular files under /srv/www that everyone may write to.', 'find /srv/www -type f -perm -o=w', 'A dangerous mode on a server. -perm -2 is the same.');
+A('f15', F, 'Find files under /srv/www that belong to neither root nor sara.', 'find /srv/www ! -user root ! -user sara', '! turns a test around. Tests after each other must all be true. Use -o for or.');
+A('f16', F, 'Find files with sshd_config in their path quickly, from the index and not from the disk.', 'locate sshd_config', 'locate reads a list that is made once a day. Run updatedb to make it new.');
+A('f17', F, 'Copy the directory /srv/www to /backup, and keep the links, owners, modes and times.', 'cp -a /srv/www /backup', '-a is archive: -r, -p and links as they are. A plain cp -r gives you new files of your own.');
+A('f18', F, 'Copy /srv/www/conf/site.conf to /backup with the same mode, owner and time.', 'cp -p /srv/www/conf/site.conf /backup', '-p preserves mode, owner and time. Run it as root, or you cannot give the file to someone else.');
+A('f19', F, 'Give about.html in /srv/www the time of 1 January 2026, 08:00.', "touch -d '2026-01-01 08:00' /srv/www/about.html", 'Useful to test find -mtime. Without -d, touch sets the time of now.');
+// ---------- archives
+A('a12', Z, 'Pack the directory docs into docs.tar.gz, but without the directory docs/tmp.', 'tar -czf docs.tar.gz --exclude=docs/tmp docs', 'Write the path in --exclude the way it is in the archive.');
+A('a13', Z, 'Get only the file docs/a.txt out of /backup/docs.tar.gz, into the current directory.', 'tar -xzf /backup/docs.tar.gz docs/a.txt', 'See the names with tar -tf first. You must write the name exactly as it is listed.');
+A('a14', Z, 'Extract /backup/docs.tar.gz into the directory /srv.', 'tar -xzf /backup/docs.tar.gz -C /srv', '-C changes the directory first. It must exist.');
+A('a15', Z, 'Pack the directory docs with everything in it into docs.zip.', 'zip -r docs.zip docs', 'Without -r you get an empty directory. Windows opens zip files without extra tools.');
+A('a16', Z, 'Unpack site.zip into the directory /srv.', 'unzip site.zip -d /srv', '-d is the directory to unpack into. unzip -o overwrites without a question.', { alt: ['unzip -d /srv site.zip', 'unzip site.zip -d /srv/'] });
+A('a17', Z, 'List what is in site.zip without unpacking it.', 'unzip -l site.zip', 'The same idea as tar -t.', { alt: ['unzip -v site.zip', 'zipinfo site.zip'] });
+A('a18', Z, 'Show the lines with ERROR in the compressed file old.log.gz, without unpacking it.', 'zgrep ERROR old.log.gz', 'zcat old.log.gz | grep ERROR works too. Old logs are often compressed.');
+A('a19', Z, 'Compress big.log with gzip, but keep the original.', 'gzip -k big.log', 'Without -k the original is replaced.');
+// ---------- performance
+A('pf1', P, 'Show how long the server has been up, and its load of the last 1, 5 and 15 minutes.', 'uptime', 'Compare the load with the number of CPUs. If it is higher, processes are waiting. If the first number is the highest, it is getting worse.', { alt: ['w', 'cat /proc/loadavg'] });
+A('pf2', P, 'Show how many CPUs this server has.', 'nproc', 'A load of 4 is full on 4 CPUs, but easy on 16.', { alt: ['lscpu'] });
+A('pf3', P, 'List all processes, with the most CPU first.', 'ps aux --sort=-%cpu', 'The minus sorts from high to low. Put | head behind it.', { alt: ['ps aux --sort=-%cpu | head', 'ps aux --sort=-pcpu', 'ps aux --sort -%cpu', 'ps aux --sort -%cpu | head', 'ps -eo pid,user,%cpu,comm --sort=-%cpu | head', 'top -o %CPU', 'ps -ef --sort=-%cpu', 'ps aux --sort=-%cpu | head -5', 'ps aux --sort=-%cpu | head -10'] });
+A('pf4', P, 'List all processes, with the most memory first.', 'ps aux --sort=-%mem', 'In top, press M for the same order.', { alt: ['ps aux --sort=-%mem | head', 'ps aux --sort=-pmem', 'ps aux --sort=-rss', 'ps aux --sort -%mem', 'ps aux --sort -%mem | head', 'ps aux --sort -rss', 'ps aux --sort=-rss | head', 'top -o %MEM', 'ps aux --sort=-%mem | head -5', 'ps aux --sort=-%mem | head -10'] });
+A('pf5', P, 'Show the memory and swap in readable units.', 'free -h', 'Look at available, not at free. Linux uses free memory as a cache and gives it back when needed.', { alt: ['free -m', 'free -g'] });
+A('pf6', P, 'Show CPU, memory, swap and I/O once per second, 5 times.', 'vmstat 1 5', 'r is processes that wait for a CPU. si and so are swap in and out: not 0 for long means too little memory. wa is waiting for disks.');
+TASKS.at(-1).run = false;
+A('pf7', P, 'Show how busy each disk is, with the extended numbers.', 'iostat -x', 'The last column, %util, near 100 means the disk is full of work. await is how long each request takes, in milliseconds. It is in the package sysstat.', { alt: ['iostat -xz', 'iostat -dx', 'iostat -xd', 'iostat -x 1', 'iostat -xz 1', 'iostat -x 1 3', 'iostat -x 1 5', 'iostat -x 2'] });
+A('pf8', P, 'Show which processes read and write to the disk.', 'pidstat -d', 'iotop -o shows the same, with only the busy ones. Both need a package: sysstat and iotop.', { alt: ['iotop', 'iotop -o', 'pidstat -d 1', 'iotop -ob', 'pidstat -d 1 5'] });
+A('pf9', P, 'Show how much space each filesystem has left, in readable units.', 'df -h', 'If df says there is space but you cannot write, check df -i. The inodes can run out too.', { alt: ['df -hT', 'df -Th', 'df -H'] });
+A('pf10', P, 'Show the total size of each directory directly under /var, smallest first, in readable units.', 'du -h --max-depth=1 /var | sort -h', 'sort -h understands 900K and 2G. Then go into the biggest one and do it again.', { alt: ['du -sh /var/* | sort -h', 'du -h -d1 /var | sort -h', 'du -h -d 1 /var | sort -h', 'du -xh --max-depth=1 /var | sort -h', 'du -hd1 /var | sort -h', 'du -xh -d1 /var | sort -h', 'du -xh -d 1 /var | sort -h'] });
+A('pf11', P, 'Find all regular files on the root filesystem larger than 1 GB, and do not go into other filesystems.', 'find / -xdev -type f -size +1G', '-xdev stays on one filesystem, so /proc and network mounts are skipped.', { alt: ['find / -type f -size +1G -xdev', 'find / -xdev -size +1G -type f', 'find / -mount -type f -size +1G', 'find / -xdev -type f -size +1G -ls', 'find / -xdev -type f -size +1024M'] });
+A('pf12', P, 'df shows a full disk, but you deleted the big file. Find the process that still has a deleted file open.', 'lsof +L1', 'The space comes back when the process closes the file. Restart that service.', { alt: ['lsof / | grep deleted', 'lsof | grep deleted', 'lsof -nP +L1', 'lsof +L1 /'] });
+A('pf13', P, 'Empty the file /srv/app/debug.log without deleting it, because a service has it open.', 'truncate -s 0 /srv/app/debug.log', 'The service can go on writing, and the space is free at once. > /srv/app/debug.log does the same.');
+A('pf14', P, 'Give process 2301 a lower priority: nice value 15.', 'renice -n 15 -p 2301', 'A higher nice value is nicer to others, so it gets less CPU. Only root can make it lower again.', { alt: ['renice 15 2301', 'renice 15 -p 2301', 'renice -n 15 2301', 'renice -n 15 --pid 2301'] });
+A('pf15', P, 'Let process 2301 use the disk only when nobody else needs it.', 'ionice -c 3 -p 2301', 'Class 3 is idle. For a service, set IOSchedulingClass=idle in its unit file.', { alt: ['ionice -c3 -p 2301', 'ionice -c idle -p 2301', 'ionice -c3 -p2301'] });
+A('pf16', P, 'Find out which service process 2301 belongs to.', 'systemctl status 2301', 'systemctl status takes a PID too. If you only kill the process, systemd may start it again, so you need to know the service.', { alt: ['ps -o unit 2301', 'ps -o unit -p 2301', 'ps -o unit= -p 2301', 'ps -p 2301 -o unit'] });
+A('pf17', P, 'Limit the service report to 1 GB of memory, now and after a reboot.', 'systemctl set-property report.service MemoryMax=1G', 'systemd writes a small file for it, so it stays. CPUQuota=50% limits the CPU in the same way.', { alt: ['systemctl set-property report MemoryMax=1G', 'systemctl set-property report MemoryMax=1024M', 'systemctl set-property report.service MemoryMax=1024M'] });
+A('pf18', P, 'Show the processor use of today, from the history that sysstat keeps.', 'sar -u', 'The other tools show now. sar shows what happened at 3 in the morning. sar -r is memory, and sar -q is the load.', { alt: ['sar'] });
+A('pf19', P, 'Show the messages of the kernel about processes that were killed because the memory was full.', 'journalctl -k | grep -i oom', 'OOM is out of memory. The kernel picks a big process and ends it.', { alt: ["journalctl -k -g oom", "journalctl -k | grep -i 'out of memory'", 'dmesg | grep -i oom', "dmesg | grep -i 'out of memory'", 'dmesg -T | grep -i oom', "dmesg -T | grep -i 'out of memory'", 'journalctl -k | grep -i kill', 'dmesg | grep -i kill', 'dmesg -T | grep -i kill', "journalctl -k --grep=oom", 'journalctl -k --grep oom'] });
+A('pf20', P, 'Set the tuned profile for the best throughput of a server: throughput-performance.', 'tuned-adm profile throughput-performance', 'tuned changes many kernel settings at once. tuned-adm recommend tells you the profile for this machine.', { alt: [] });
+
+// ---------- Manual pages
+const M = (n, d, s, o, x, e) => { if (Object.hasOwn(MAN, n)) { const have = MAN[n][2]; for (const l of o.split('\n')) if (!have.includes(l.split(' :: ')[0])) MAN[n][2] += '\n' + l } else MAN[n] = [d, s, o, x, e] };
+M('grep', 'x', 'x', "-A N :: also N lines after each match\n-B N :: also N lines before\n-C N :: also N lines on both sides\n-c :: count the lines\n-l :: only the names of the files\n-o :: only the part that matches\n-w :: whole words");
+M('find', 'x', 'x', '-iname PATTERN :: like -name, but ignores capitals\n-mmin [+-]N :: modified N minutes ago\n-newer FILE :: modified after FILE\n-empty :: empty files and directories\n-perm -MODE :: at least these bits\n-maxdepth N :: go only N levels deep\n-xdev :: stay on one filesystem\n! TEST :: the test must not be true\nA -o B :: A or B\n-delete :: delete the results, always the last word\n-exec CMD {} + :: one command for all results together');
+M('tar', 'x', 'x', '--exclude=PATTERN :: leave these out\n-C DIR :: change to DIR first');
+M('cp', 'copy files and directories', 'cp [options] SOURCE... DEST', '-r :: copy directories with everything in them\n-p :: preserve mode, owner and time\n-a :: archive: -r and -p, and links stay links\n-i :: ask before overwriting\n-u :: only when the source is newer\n-v :: show what is copied\nSOURCE/. :: the contents of the directory, with hidden files', 'cp -a /srv/app /backup/', 'mv, rsync');
+M('mv', 'move or rename files', 'mv [options] SOURCE... DEST', '-i :: ask before overwriting\n-n :: never overwrite\n-v :: show what is moved', 'mv app.conf app.conf.old', 'cp');
+M('rsync', 'copy only what is different', 'rsync [options] SOURCE DEST', '-a :: keep modes, owners, times and links\n-v :: show the files\n-n :: only show what would happen\n--delete :: delete in DEST what is not in SOURCE\nSOURCE/ :: with a slash at the end, the contents and not the directory', 'rsync -av /srv/www/ /backup/www/', 'cp');
+M('zip', 'pack files in a zip archive', 'zip [options] ARCHIVE.zip FILE...', '-r :: go into directories\n-q :: print nothing\n-x PATTERN :: leave these out', 'zip -r site.zip site', 'unzip, tar');
+M('unzip', 'unpack a zip archive', 'unzip [options] ARCHIVE.zip [FILE...]', '-l :: only list the contents\n-d DIR :: unpack into DIR\n-o :: overwrite without asking\n-n :: never overwrite', 'unzip site.zip -d /srv', 'zip');
+M('zgrep', 'search in compressed files', 'zgrep [grep options] PATTERN FILE.gz', '-i :: ignore capitals\nzcat FILE.gz :: print the whole file', 'zgrep error messages-20260301.gz', 'grep, gzip');
+M('locate', 'find files by name from an index', 'locate [options] PATTERN', '-i :: ignore capitals\nupdatedb :: a separate command that makes the index new', 'locate sshd_config', 'find');
+M('updatedb', 'make the index of locate new', 'updatedb', 'no options :: runs once a day by itself', 'updatedb', 'locate');
+M('cut', 'print columns of each line', 'cut [options] [FILE...]', '-d C :: the character between the columns, a tab if you leave it out\n-f LIST :: the columns, like 1,3 or 2-4 or 5-\n-c LIST :: characters instead of columns', 'cut -d: -f1,7 /etc/passwd', 'awk');
+M('sed', 'change text line by line', "sed [options] 'COMMAND' [FILE...]", "s/OLD/NEW/ :: replace the first match on each line\ns/OLD/NEW/g :: replace all of them\n/PATTERN/d :: delete the lines that match\nNp, N,Mp :: print line N, or N to M, together with -n\n/PATTERN/a TEXT :: add a line after\n/PATTERN/i TEXT :: add a line before\n-i :: change the file itself\n-i.bak :: the same, and keep the old file as FILE.bak\n-n :: print only what p prints\n-E :: extended patterns, as in grep -E\n-e CMD :: give more than one command", "sed 's#/old/path#/new/path#g' app.conf\nsed -n '/BEGIN/,/END/p' file", 'awk, grep');
+M('awk', 'work with columns of text', "awk [options] 'TEST {ACTION}' [FILE...]", "-F C :: the character between the columns, spaces if you leave it out\n-v NAME=VALUE :: give awk a variable\n$1, $2 :: a column\n$0 :: the whole line\n$NF :: the last column\nNR :: the number of the line\n/PATTERN/ :: only lines that match\nBEGIN {...} :: before the first line\nEND {...} :: after the last line\ns[$1] += $2 :: add up for each name in column 1", "awk -F: '$3 >= 1000 {print $1}' /etc/passwd\ndf -h | awk 'NR > 1 {print $5, $6}'", 'cut, sed');
+M('sort', 'sort lines', 'sort [options] [FILE...]', '-n :: as numbers\n-h :: sizes like 900K and 2G\n-r :: the other way around\n-u :: each line only once\n-t C :: the character between the columns\n-k N :: sort by column N', 'sort -t: -k3 -n /etc/passwd', 'uniq');
+M('uniq', 'handle equal lines that follow each other', 'uniq [options] [FILE]', '-c :: put the count in front\n-d :: only lines that are there more than once\n-u :: only lines that are there once', 'sort names.txt | uniq -c', 'sort');
+M('tr', 'change or delete characters', 'tr [options] SET1 [SET2]', '-d :: delete the characters\n-s :: make repeated characters one\na-z, 0-9 :: a range', "echo $PATH | tr ':' '\\n'", 'sed');
+M('wc', 'count lines, words and bytes', 'wc [options] [FILE...]', '-l :: lines\n-w :: words\n-c :: bytes', 'wc -l /etc/passwd');
+M('tee', 'write to a file and to the screen', 'COMMAND | tee [options] FILE', '-a :: add to the file', 'dmesg | tee /tmp/boot.txt');
+M('diff', 'show the difference between files', 'diff [options] FILE1 FILE2', '-u :: the form that patches use\n-r :: compare directories\n-q :: only say whether they differ\n< and > :: a line of the first file, and of the second', 'diff -u app.conf app.conf.new');
+M('xargs', 'use text as arguments of a command', 'COMMAND | xargs [options] COMMAND', '-n N :: N arguments at a time\n-I {} :: put the argument in the place of {}\n-0 :: for names with spaces, together with find -print0', "find /tmp -name '*.tmp' | xargs rm -f", 'find');
+M('paste', 'join files side by side', 'paste [options] FILE...', '-d C :: the character between them\n-s :: all lines of a file in one line', "cut -d: -f1 /etc/passwd | paste -sd,", 'cut');
+M('column', 'line up text in columns', 'column [options] [FILE]', '-t :: make a table\n-s C :: the character between the columns', 'column -t -s: /etc/passwd');
+M('touch', 'set the time of a file, or make an empty one', 'touch [options] FILE...', "-d TEXT :: this time, like '2 days ago'\n-r FILE :: the time of another file", "touch -d '2026-01-01 08:00' a.txt", 'stat');
+M('stat', 'show owner, mode, size and times', 'stat [options] FILE...', "-c FORMAT :: choose what to print: %a mode, %U owner, %s size, %y time", "stat -c '%a %U %n' /etc/shadow", 'ls');
+M('uptime', 'show how long the system runs, and its load', 'uptime [-p]', '-p :: only the time\nload average :: the last 1, 5 and 15 minutes', 'uptime', 'top, nproc');
+M('nproc', 'show the number of CPUs', 'nproc', 'no options :: prints one number\nlscpu :: a separate command with all details', 'nproc');
+M('free', 'show memory and swap', 'free [options]', '-h :: readable units\navailable :: what programs can still get', 'free -h', 'vmstat');
+M('vmstat', 'show CPU, memory, swap and I/O', 'vmstat [SECONDS [TIMES]]', 'r :: processes that wait for a CPU\nb :: processes that wait for a disk\nsi, so :: swap in and swap out\nus, sy, id, wa :: CPU for programs, the kernel, nothing, and waiting for disks', 'vmstat 1 5', 'iostat, free');
+M('iostat', 'show how busy the disks are', 'iostat [options] [SECONDS [TIMES]]', '-x :: more numbers, with %util and await\n-z :: leave out disks that do nothing\n-d :: only the disks', 'iostat -xz 1', 'vmstat, pidstat');
+M('pidstat', 'show the use per process', 'pidstat [options] [SECONDS [TIMES]]', '-u :: CPU\n-r :: memory\n-d :: disks', 'pidstat -d 1', 'iostat, sar');
+M('mpstat', 'show the use per CPU', 'mpstat [options] [SECONDS [TIMES]]', '-P ALL :: each CPU on its own line', 'mpstat -P ALL 1', 'sar');
+M('sar', 'show the use from history', 'sar [options]', '-u :: CPU\n-r :: memory\n-q :: load\n-f FILE :: another day, from /var/log/sa', 'sar -u', 'iostat');
+M('iotop', 'show which processes use the disks', 'iotop [options]', '-o :: only the busy ones\n-b :: print as text', 'iotop -o', 'pidstat');
+M('du', 'show the size of files and directories', 'du [options] [PATH...]', '-s :: only the total\n-h :: readable units\n-x :: stay on one filesystem\n--max-depth=N, -d N :: go only N levels deep', 'du -xh --max-depth=1 / | sort -h', 'df');
+M('lsof', 'x', 'x', '+L1 :: deleted files that are still open\n+D DIR, FILE :: who has it open');
+M('ionice', 'show or set the disk priority', 'ionice [options] [-p PID | COMMAND]', '-c 1, 2, 3 :: realtime, best-effort, idle\n-n 0-7 :: priority in the class, 0 is the highest\n-p PID :: a running process', 'ionice -c 3 -p 2301', 'nice');
+M('renice', 'change the nice value of a process', 'renice -n VALUE -p PID', '-n VALUE :: from -20 to 19, a higher one gets less CPU\n-p PID :: the process\n-u USER :: all processes of a user', 'renice -n 10 -p 2301', 'nice, ionice');
+M('pidof', 'show the PID of a program', 'pidof NAME', 'no options :: prints all PIDs in one line', 'pidof sshd');
+M('findmnt', 'show what is mounted', 'findmnt [options] [PATH]', '--verify :: check /etc/fstab for mistakes\n-t TYPE :: only this filesystem type', 'findmnt /data', 'mount');
+M('truncate', 'x', 'x', '-s 0 :: empty the file');
+M('systemctl', 'x', 'x', 'status PID :: the service of a process\nset-property UNIT MemoryMax=1G :: limit a service, for good\nset-property UNIT CPUQuota=50% :: limit its CPU\nedit UNIT :: change a unit in its own small file');
+
+// ---------- Guide
+GUIDE.push(
+{ t: 'Text Tools', drills: [T, F], scenarios: [
+'## Who tried to log in?', 'Many failed logins are in `/var/log/secure`. Which addresses are the worst?', '```bash', "grep 'Failed password' /var/log/secure | head -3      # look at a few lines first", "grep 'Failed password' /var/log/secure | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn | head", '```',
+'## Change a setting on many servers', 'The same change must work in a script, so no editor.', '```bash', "grep -n '^port' app.conf                             # is the line there, and only once?", "sed 's/^port = .*/port = 9090/' app.conf | diff app.conf -   # see the change first", "sed -i.bak 's/^port = .*/port = 9090/' app.conf       # then do it, with a backup", '```',
+'## Clean up old files safely', '```bash', "find /srv/files -type f -name '*.tmp' -mtime +30         # read the list first", "find /srv/files -type f -name '*.tmp' -mtime +30 -delete", '```'],
+notes: [
+'### Which tool for what', '| You want to | Use |', '| --- | --- |', '| pick lines | `grep` |', '| pick columns with one separator | `cut` |', '| pick columns split by spaces, or calculate | `awk` |', '| replace text, or delete lines | `sed` |', '| count equal lines | `sort` then `uniq -c` |', '| change single characters | `tr` |',
+'### The line to know by heart', '```bash', "awk '{print $1}' access.log | sort | uniq -c | sort -rn | head", '```', 'Take a column, sort, count, sort by the count, show the top.',
+'### sed', '```bash', "sed 's/old/new/' f       # first one on each line", "sed 's/old/new/g' f      # all of them", "sed '/^#/d' f            # delete comments", "sed -n '5,10p' f         # print lines 5 to 10", "sed -i 's/a/b/' f        # change the file itself", '```',
+'### awk', '```bash', "awk '{print $2}' f                   # second column", "awk -F: '$3 >= 1000 {print $1}' f    # only some lines", "awk '{s += $3} END {print s}' f      # add up a column", "awk '{s[$1] += $3} END {for (k in s) print k, s[k]}' f   # add up for each name", '```',
+'### Copies', '- `cp` makes a new file: your owner, the time of now', '- `cp -p` preserves mode, owner and time', '- `cp -a` does that for a whole directory, and links stay links', '- `cp -a dir/. other/` copies the contents, with hidden files',
+'### find', '- `-mtime +7` is more than 7 days ago, `-mtime -1` is in the last day', '- `-size +100M` is larger than 100 MB', '- `-perm -4000` is at least these bits, `-perm 644` is exactly', "- `-exec cmd {} \\;` runs once for each file, `-exec cmd {} +` once for all", '- Quote patterns: `-name \'*.log\'`'] },
+{ t: 'Performance Troubleshooting', drills: [P, 'Processes'], scenarios: [
+'## The server is slow. The first minute', '```bash', 'uptime                        # is the load higher than the number of CPUs?', 'nproc', 'free -h                       # is there memory available? is swap in use?', 'vmstat 1 5                    # r: waiting for CPU, so: swapping, wa: waiting for disks', 'df -h                         # is a filesystem full?', 'journalctl -p err -b | tail   # what does the system say?', '```',
+'## The disk is full', '```bash', 'df -h', 'du -xh --max-depth=1 / | sort -h | tail     # go down into the biggest one', 'find / -xdev -type f -size +1G', 'lsof +L1                                    # deleted files that still take space', '> /var/log/app/debug.log                    # empty a log that is in use, do not delete it', '```',
+'## A service eats everything', '```bash', 'ps aux --sort=-%cpu | head', 'systemctl status PID                                   # which service is it?', 'systemctl set-property NAME.service CPUQuota=50% MemoryMax=1G', '```'],
+notes: [
+'### What is the problem?', '| You see | It is | Look next |', '| --- | --- | --- |', '| high load, `us` high, `id` near 0 | CPU | `ps aux --sort=-%cpu` |', '| high load, `wa` high | a disk | `iostat -x`, `pidstat -d` |', '| little `available`, `so` not 0 | memory | `ps aux --sort=-%mem` |', '| No space left on device | a full disk | `df -h`, `df -i`, `du` |',
+'### Load', '- The load counts processes that run or wait, for a CPU or for a disk', '- Compare it with `nproc`. A load of 4 is full on 4 CPUs', '- Three numbers: 1, 5 and 15 minutes. If the first is the highest, it is getting worse',
+'### Memory', '- Look at `available`, not at `free`. The cache is given back when needed', '- Some swap in use is fine. `si` and `so` that are not 0 for a long time are not', '- When nothing is left, the kernel kills a process: `journalctl -k | grep -i oom`',
+'### For now, or for good?', '| For now | For good, in the unit under [Service] |', '| --- | --- |', '| `renice -n 10 -p PID` | `Nice=10` |', '| `ionice -c 3 -p PID` | `IOSchedulingClass=idle` |', '| `kill PID` | `systemctl disable --now NAME` |', '| | `MemoryMax=1G`, `CPUQuota=50%` |', 'After you change a unit: `systemctl daemon-reload`, then `systemctl restart NAME`.',
+'### Tools', '- `sysstat` has `iostat`, `pidstat`, `mpstat` and `sar`. `sar` also shows the past', '- `tuned-adm active` and `tuned-adm recommend` for the profile'] });
+
+// ---------- Lessons
+LESSONS.push(
+{ id: 'text', t: 'Text tools: grep, cut, sed, awk', d: T, cards: [
+`## One tool, one job
+Linux keeps settings and logs as plain text. Small tools each do one thing, and a pipe joins them.
+
+| Job | Tool |
+| --- | --- |
+| pick lines | \`grep\` |
+| pick columns | \`cut\` or \`awk\` |
+| replace or delete | \`sed\` |
+| sort and count | \`sort\`, \`uniq -c\` |
+
+Build a long line step by step. Look at the output after each pipe.`,
+`## Columns
+\`\`\`
+cut -d: -f1,7 /etc/passwd
+awk -F: '{print $1, $7}' /etc/passwd
+\`\`\`
+**cut** needs exactly one separator. **awk** splits at any number of spaces, so it is better for the output of commands.
+
+In awk, \`$1\` is the first column, \`$NF\` the last one, and \`NR\` the number of the line. A test in front picks lines:
+\`\`\`
+awk -F: '$3 >= 1000 {print $1}' /etc/passwd
+\`\`\``,
+`## Count things
+\`\`\`
+awk '{print $1}' access.log | sort | uniq -c | sort -rn | head
+\`\`\`
+\`uniq\` only sees equal lines that stand **next to each other**. That is why \`sort\` comes first. Then \`sort -rn\` puts the biggest count on top.`,
+`## Change text
+\`\`\`
+sed 's/old/new/g' app.conf        # only shows it
+sed -i 's/old/new/g' app.conf     # changes the file
+sed -i '/^#/d' app.conf           # deletes comments
+\`\`\`
+Try it without \`-i\` first. \`-i.bak\` keeps the old file. Without \`g\`, only the first match on each line changes.`],
+ quiz: [['Why is there a sort before uniq -c?', ['uniq only joins lines next to each other', 'uniq needs numbers', 'It makes it faster'], 'Equal lines must stand together, or they are counted apart.'],
+  ['What is $NF in awk?', ['The last column', 'The number of the line', 'The file name'], 'NF is the number of columns. With the $ it is the column with that number.'],
+  ['What does sed do without -i?', ['It shows the result and leaves the file alone', 'It changes the file', 'It asks you first'], 'That makes it safe to try.'],
+  ['The columns are split by different numbers of spaces. What do you use?', ['awk', 'cut', 'tr -d'], 'cut sees each space as a new column.']], type: ['tx8', 'tx12', 'tx17', 'tx22'] },
+{ id: 'perf', t: 'Why is the server slow?', d: P, cards: [
+`## Four things can run out
+A slow server is short of one of these: **CPU**, **memory**, **disk speed** or **disk space**. Find out which one first. Do not start killing processes.
+\`\`\`
+uptime
+free -h
+vmstat 1 5
+df -h
+\`\`\``,
+`## Read the load
+\`\`\`
+load average: 4.96, 2.10, 0.80
+\`\`\`
+These are the last 1, 5 and 15 minutes. Here it is getting worse. Compare it with the number of CPUs from \`nproc\`: on 4 CPUs, a load of 5 means that something is always waiting.
+
+The load also counts processes that wait for a **disk**. So a high load with an idle CPU is a disk problem.`,
+`## Then find who
+| Short of | Who is it |
+| --- | --- |
+| CPU | \`ps aux --sort=-%cpu\` |
+| memory | \`ps aux --sort=-%mem\` |
+| disk speed | \`iostat -x\`, then \`pidstat -d\` |
+| disk space | \`du -xh --max-depth=1 /\` |
+
+\`systemctl status PID\` tells you which service a process belongs to.`,
+`## Fix it for good
+\`kill\` and \`renice\` only help until the next start. For a service, change the service:
+\`\`\`
+systemctl disable --now NAME
+systemctl set-property NAME MemoryMax=1G
+\`\`\`
+A **deleted** file keeps its space as long as a program has it open. \`lsof +L1\` shows it. Empty a log that is in use with \`> file\` instead of deleting it.`],
+ quiz: [['The load is 8 on 4 CPUs, but the CPU is 90% idle. What is slow?', ['A disk', 'The CPU', 'The network card'], 'Processes that wait for a disk count in the load too. Look at wa in top.'],
+  ['Which number in free -h matters?', ['available', 'free', 'shared'], 'Linux uses free memory as a cache and gives it back.'],
+  ['You deleted a 50 GB log, but df still shows a full disk. Why?', ['A program still has it open', 'df needs a reboot', 'It is in the trash'], 'Restart that service. lsof +L1 shows which one.'],
+  ['You kill a process and it comes back. What now?', ['Find its service with systemctl status PID', 'Use kill -9', 'Reboot'], 'systemd starts it again. Stop and disable the service.']], type: ['pf1', 'pf3', 'pf7', 'pf12'] });
+}

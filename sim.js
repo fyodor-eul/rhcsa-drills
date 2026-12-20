@@ -40,7 +40,7 @@ class Sim {
     this.bool = {}; this.boolp = {}; for (const b of BOOLS) { const [n, v] = b.split(':'); this.bool[n] = this.boolp[n] = v === 'on' }
     this.net = { hosts: { files01: '192.168.100.20', 'repo.example.com': '192.168.100.30', 'repo.lab.local': '192.168.100.31' }, http: { 'http://repo.lab.local/BaseOS': 'BaseOS', 'http://repo.lab.local/AppStream': 'AppStream' }, files: {}, nfs: {} };
     this.exports = []; this.autofs = null; this.mounts = [];
-    BASEPK.forEach(p => this.addPkg(p)); for (const u of ['chronyd', 'firewalld', 'sshd', 'crond', 'rsyslog', 'NetworkManager']) this.units[u].enabled = true;
+    BASEPK.forEach(p => this.addPkg(p)); for (const u of ['chronyd', 'firewalld', 'sshd', 'crond', 'rsyslog', 'NetworkManager', 'tuned']) if (this.units[u]) this.units[u].enabled = true;
     lab.setup?.(this); for (const [p, n] of this.root) { if (!n.z) n.z = this.defLabel(p); n.t ||= Date.now() - 864e5 * 3 }
     this.bootUp();
   }
@@ -78,9 +78,9 @@ class Sim {
   kids(abs) { const { m, rel } = this.at(abs), pre = rel === '/' ? '/' : rel + '/', r = []; for (const k of m.fs.keys()) if (k !== '/' && k.startsWith(pre) && !k.slice(pre.length).includes('/')) r.push(k.slice(pre.length)); return r.sort((a, b) => a.replace(/^\./, '').localeCompare(b.replace(/^\./, ''))) }
   can(n, bit) { if (this.user === 'root') return true; const g = this.groupsOf(this.user), s = n.u === this.user ? 6 : g.includes(n.g) ? 3 : 0; return !!((n.m >> s) & bit) }
   // Each of these returns an error text, or undefined.
-  create(p, node) { const l = this.look(p); if (l.node) return 'File exists'; if (!l.parent?.node) return l.notdir ? 'Not a directory' : enoent; if (l.m.opts.includes('ro')) return 'Read-only file system'; if (l.m.type === 'autofs') return 'Permission denied'; if (!this.can(l.parent.node, 2)) return 'Permission denied'; const pn = l.parent.node; const n = { ...mkNode(node.k), ...node, u: node.u || this.user, g: node.g || (pn.m & 0o2000 ? pn.g : this.user), t: Date.now(), z: pn.z && !/_t$/.test(node.z || '') ? pn.z : node.z }; if (n.k === 'd' && pn.m & 0o2000) n.m |= 0o2000; l.m.fs.set(l.rel, n) }
+  create(p, node) { const l = this.look(p); if (l.node) return 'File exists'; if (!l.parent?.node) return l.notdir ? 'Not a directory' : enoent; if (l.m.opts.includes('ro')) return 'Read-only file system'; if (l.m.type === 'autofs') return 'Permission denied'; if (!this.can(l.parent.node, 2)) return 'Permission denied'; if (this.noRoom?.(l.m, node.c?.length || 0)) return 'No space left on device'; const pn = l.parent.node; const n = { ...mkNode(node.k), ...node, u: node.u || this.user, g: node.g || (pn.m & 0o2000 ? pn.g : this.user), t: Date.now(), z: pn.z && !/_t$/.test(node.z || '') ? pn.z : node.z }; if (n.k === 'd' && pn.m & 0o2000) n.m |= 0o2000; l.m.fs.set(l.rel, n) }
   mkdirp(p) { let c = ''; for (const x of this.norm(p).split('/').filter(Boolean)) { c += '/' + x; if (!this.look(c).node) { const e = this.create(c, { k: 'd' }); if (e) return e } } }
-  write(p, text, append) { const l = this.look(p); if (!l.node) return this.create(p, { k: 'f', c: text }); if (l.node.k === 'd') return 'Is a directory'; if (l.m.opts.includes('ro')) return 'Read-only file system'; if (!this.can(l.node, 2)) return 'Permission denied'; l.node.c = append ? l.node.c + text : text; l.node.t = Date.now() }
+  write(p, text, append) { const l = this.look(p); if (!l.node) return this.create(p, { k: 'f', c: text }); if (l.node.k === 'd') return 'Is a directory'; if (l.m.opts.includes('ro')) return 'Read-only file system'; if (!this.can(l.node, 2)) return 'Permission denied'; if (this.noRoom?.(l.m, text.length) && text) return 'No space left on device'; if (!append) delete l.node.sz; l.node.c = append ? l.node.c + text : text; l.node.t = Date.now() }
   del(abs) { const { m, rel } = this.at(abs); for (const k of [...m.fs.keys()]) if (k === rel || k.startsWith(rel + '/')) m.fs.delete(k) }
   defLabel(p) { for (const c of [...this.ctx].reverse()) { try { if (new RegExp('^(?:' + c.re + ')$').test(p)) return c.t } catch { } } return LABELS.find(l => l[0].test(p))[1] }
   // ---- users
@@ -175,7 +175,7 @@ class Sim {
     let i = 0, op = ';'; this.code = code;
     while (i < t.length) {
       let j = i; while (j < t.length && !['&&', '||', ';', '&'].includes(t[j].op)) j++;
-      const pl = t.slice(i, j), go = op === '&&' ? this.code === 0 : op === '||' ? this.code !== 0 : true; op = t[j]?.op === '&' ? ';' : t[j]?.op; i = j + 1;
+      this.bg = t[j]?.op === '&'; const pl = t.slice(i, j), go = op === '&&' ? this.code === 0 : op === '||' ? this.code !== 0 : true; op = t[j]?.op === '&' ? ';' : t[j]?.op; i = j + 1;
       if (go && pl.length) { this.code = this.pipe(pl); if (this.pending) { if (i < t.length) this.pending.rest = [{ op }, ...t.slice(i)].filter((x, k) => k || op !== ';'); if (this.pending.rest && op !== ';') { const r = t.slice(i), o = op; const f = this.pending.fn; this.pending.rest = null; this.pending.fn = (a, io) => { const c = f(a, io) ?? 0; if (!this.pending && (o === '&&' ? c === 0 : c !== 0)) { this.list(r, 0); return this.code } return c } } else if (this.pending.rest) this.pending.rest = t.slice(i); return } if (this.act) return }
     }
   }

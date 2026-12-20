@@ -2,13 +2,14 @@
 const modeStr = n => { const m = n.m, b = (s, x, on, off) => { const e = (m >> s) & 1; return x ? (e ? on : off) : e ? 'x' : '-' }; let r = { d: 'd', l: 'l', f: '-', b: 'b' }[n.k]; for (const [s, sp, on, off] of [[6, 0o4000, 's', 'S'], [3, 0o2000, 's', 'S'], [0, 0o1000, 't', 'T']]) r += ((m >> s) & 4 ? 'r' : '-') + ((m >> s) & 2 ? 'w' : '-') + b(s, m & sp, on, off); return r };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], p2 = n => String(n).padStart(2, '0');
 const stamp = t => { const d = new Date(t); return `${MON[d.getMonth()]} ${lpad(d.getDate(), 2)} ${p2(d.getHours())}:${p2(d.getMinutes())}` }, full = t => { const d = new Date(t); return `${DOW[d.getDay()]} ${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}` };
-const size = n => n.k === 'd' ? 4096 : n.iso ? 11e9 : n.c.length, human = b => { const u = ['', 'K', 'M', 'G', 'T']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++ } return i && b < 10 ? b.toFixed(1) + u[i] : Math.round(b) + u[i] };
+const size = n => n.k === 'd' ? 4096 : n.iso ? 11e9 : n.sz ?? (n.c[0] === '\x1f' ? binSize(n.c) : n.c.length), human = b => { const u = ['', 'K', 'M', 'G', 'T']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++ } return i && b < 10 ? b.toFixed(1) + u[i] : Math.round(b) + u[i] };
 const paint1 = (name, n, tty) => !tty ? name : n.k === 'd' ? col('1;34', name) : n.k === 'l' ? col('1;36', name) : n.k === 'b' ? col('1;33', name) : n.m & 0o111 ? col('1;32', name) : /\.(gz|tar|zip|xz|bz2|iso|rpm)$/.test(name) ? col('1;31', name) : name;
 const each = (S, io, files, cmd, fn) => { let c = 0; if (!files.length) { fn(io.in ?? '', '-'); return 0 } for (const f of files) { if (f === '-') { fn(io.in ?? '', '-'); continue } const l = S.look(f); if (!l.node) { io.e(`${cmd}: ${f}: ${l.notdir ? 'Not a directory' : enoent}`); c = 1 } else if (l.node.k === 'd') { io.e(`${cmd}: ${f}: Is a directory`); c = 1 } else if (!S.can(l.node, 4)) { io.e(`${cmd}: ${f}: Permission denied`); c = 1 } else fn(l.node.c, f, l) } return c };
 const rowsOf = t => { const r = t.split('\n'); if (r.at(-1) === '') r.pop(); return r };
 const rootOnly = (S, io, m) => { if (S.user !== 'root') { io.e(m || 'Operation not permitted'); return true } };
 const unitName = u => u.replace(/\.service$/, '');
-const bre = (p, E, i) => { let s = p; if (!E) s = s.replace(/\\([|+?(){}])|([|+?(){}])/g, (_, a, b) => a ? a : '\\' + b); s = s.replace(/\[\[:space:\]\]/g, '\\s').replace(/\[\[:digit:\]\]/g, '\\d').replace(/\\</g, '\\b').replace(/\\>/g, '\\b'); return new RegExp(s, i ? 'gi' : 'g') };
+const CLS = { alpha: 'a-zA-Z', digit: '0-9', alnum: 'a-zA-Z0-9', upper: 'A-Z', lower: 'a-z', space: '\\s', blank: ' \\t', punct: '!-\\/:-@\\[-`{-~', xdigit: '0-9a-fA-F' };
+const bre = (p, E, i) => { let s = p.replace(/\[:(\w+):\]/g, (x, k) => CLS[k] ?? x); if (!E) s = s.replace(/\\([|+?(){}])|([|+?(){}])/g, (_, a, b) => a ? a : '\\' + b); s = s.replace(/\[\[:space:\]\]/g, '\\s').replace(/\[\[:digit:\]\]/g, '\\d').replace(/\\</g, '\\b').replace(/\\>/g, '\\b'); return new RegExp(s, i ? 'gi' : 'g') };
 
 function dnfLoad(S, io, quiet) {
   const R = S.repos(); if (R.bad) { io.e(`Warning: failed loading '/etc/yum.repos.d/${R.bad.f}', skipping.`) }

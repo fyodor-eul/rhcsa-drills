@@ -38,7 +38,7 @@ h1{font-size:17px;margin:0}
 form{display:flex;gap:8px;align-items:center;margin:6px 0 10px;border-bottom:1px solid var(--line)}
 form label{color:var(--red);font-weight:700}
 #cmd{flex:1;background:none;border:0;outline:0;height:44px;padding:0;caret-color:var(--red)}
-.row{display:flex;gap:6px;margin-bottom:8px}.row button{flex:1;padding:0 4px}
+.row{display:flex;gap:6px;margin-bottom:8px}.row button{flex:1;padding:0 4px}#keys{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#keys button{flex:1 0 42px}
 #run{background:var(--red);border-color:var(--red);color:#1c1011;font-weight:700}
 .ai{background:var(--pane);border-radius:6px;padding:10px 12px;margin:6px 0}
 #acts button{font-size:14px}
@@ -93,7 +93,7 @@ input::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1
 <form id="f"><label for="cmd" id="ps">#</label><span class="wrap"><span class="mir" aria-hidden="true"></span><input id="cmd" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></span></form>
 <div class="row" id="keys"></div>
 <div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="bask">Copy</button><button id="run">Run</button></div>
-<p class="note">You are root. Commands are marked, not executed. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</p>
+<p class="note">You are root. Most commands are marked, not executed. In Text tools, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</p>
 </main>
 <div id="man" hidden role="dialog" aria-label="Manual"><div class="in"><div class="bar"><input id="find" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="search, like man -k" aria-label="Search manual pages"><button id="q">q quit</button></div><div id="page"></div></div></div>
 <div id="pn" hidden role="dialog" aria-labelledby="pt"><div class="in"><div class="bar"><h2 id="pt"></h2><button id="pclose">Close</button></div><div id="pb"></div></div></div>
@@ -110,11 +110,15 @@ input::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1
 <script src="cmds.js"></script>
 <script src="disks.js"></script>
 <script src="svc.js"></script>
+<script src="text.js"></script>
+<script src="perf.js"></script>
 <script src="simlabs.js"></script>
+<script src="labs2.js"></script>
 <script src="hw.js"></script>
 <script src="vim.js"></script>
 <script src="term.js"></script>
 <script src="lessons.js"></script>
+<script src="drills2.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='rhcsa-drills-v1',DAYS=[1,2,4,8,16,30];
@@ -301,7 +305,7 @@ let L=null;
 const pct=l=>st.learn[l.id]||{};
 function learnList(){
  const nx=LESSONS.find(l=>!pct(l).ok),n=LESSONS.filter(l=>pct(l).ok).length;L=null;
- open('Learn',`<p>${bar(n/LESSONS.length)} ${n} of ${LESSONS.length} passed. Read three short cards, then take a quiz of seven questions.</p>`+(nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="${pct(nx).c||0}">${pct(nx).c?'Continue':'Start'}: ${esc(nx.t)}</button>`:'<p class="ok">You passed every lesson. Retake a quiz any time.</p>')
+ open('Learn',`<p>${bar(n/LESSONS.length)} ${n} of ${LESSONS.length} passed. Read a few short cards, then take a short quiz.</p>`+(nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="${pct(nx).c||0}">${pct(nx).c?'Continue':'Start'}: ${esc(nx.t)}</button>`:'<p class="ok">You passed every lesson. Retake a quiz any time.</p>')
  +LESSONS.map((l,i)=>`<button class="li" data-a="card" data-l="${l.id}" data-n="0">${i+1}. ${esc(l.t)}<span${pct(l).ok?' class="ok"':''}>${pct(l).s!==undefined?'Best '+pct(l).s+'/'+(l.quiz.length+l.type.length)+(pct(l).ok?', passed':', not passed yet'):'New'}</span></button>`).join(''))}
 function card(l,n){
  const c=l.cards,last=n===c.length-1;st.learn[l.id]={...pct(l),c:n};save();
@@ -421,7 +425,7 @@ function run(raw){
  if(cur.a.some((q,i)=>prog[i]===q.length)){say('Correct.','ok');finish(!miss&&!help);ps()}
 }
 $('topic').innerHTML=[SET,ALL,...new Set(TASKS.map(t=>t.c))].map(x=>`<option>${esc(x)}</option>`).join('');
-$('keys').innerHTML=['-','/',"'",'=','>','~','↑'].map(k=>`<button type="button" data-k="${esc(k)}" aria-label="${k==='↑'?'Previous command':esc(k)}">${esc(k)}</button>`).join('');
+$('keys').innerHTML=['-','/',"'",'|','$','{','}','>','~','↑'].map(k=>`<button type="button" data-k="${esc(k)}" aria-label="${k==='↑'?'Previous command':esc(k)}">${esc(k)}</button>`).join('');
 const prev=(d,c)=>{hi=Math.max(0,Math.min(hist.length,hi+d));c.value=hist[hi]||'';c.setSelectionRange(c.value.length,c.value.length)};
 const press=(k,c)=>{if(!k)return;if(k==='↑')prev(-1,c);else {c.setRangeText(k,c.selectionStart,c.selectionEnd,'end');paint(c)}c.focus()};
 const arrows=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();prev(e.key==='ArrowUp'?-1:1,e.target)}};

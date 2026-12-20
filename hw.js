@@ -50,8 +50,7 @@ class Hw {
     return no('Nothing happens.');
   }
 }
-{ const f = CMD.free;
-  CMD.free = function (a, io) { if (!this.hw) return f.call(this, a, io); const t = 15.5 + 15.6 * this.hw.ram.length, g = x => (x >= 10 ? Math.round(x) : x.toFixed(1)) + 'Gi'; io.p(`       total  used  free  available\nMem:   ${g(t).padEnd(5)} 1.1Gi ${g(t - 1.9).padEnd(5)} ${g(t - 1.1).padStart(9)}\nSwap:  4.0Gi    0B 4.0Gi`) };
+{
   CMD.lspci = function (a, io) { io.p('00:00.0 Host bridge: server chipset'); io.p('00:17.0 SATA controller: 4-port SATA 6 Gb/s AHCI controller'); if (!this.hw || this.hw.board) io.p('01:00.0 Ethernet controller: onboard 1 Gb network'); if (this.hw?.pcie) io.p('02:00.0 Ethernet controller: 1 Gb network card, 1 port') };
 }
 const tower = (S, more, o) => { S.os = osDisk(S, { sectors: 234441648, model: 'SSD-120S', serial: 'S120107', tran: 'sata' }); S.os.parts[1].lvm[0].g = 104; S.os.parts[1].lvm[1].g = 4; S.hw = new Hw(S, { shelf: ['hdd2t', 'sas960', 'ssd120', 'nvme1t', 'ssd480', 'ram4', 'ram5', 'nic1g', 'wifi', ...more], ...o }) };
