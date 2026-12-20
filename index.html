@@ -81,6 +81,8 @@ form label{color:var(--red);font-weight:700}
 .wrap{position:relative;flex:1;display:flex}.wrap .mir{position:absolute;inset:0;line-height:44px;white-space:pre;overflow:hidden;pointer-events:none}
 .wrap input{position:relative}.wrap input.hl{color:transparent;-webkit-text-fill-color:transparent}
 input::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1}
+/* As a Home Screen app the page starts right under the status bar, where iOS blurs it. */
+@media (display-mode:standalone){main{padding-top:30px}#man .in,#guide .in,#pn .in,#ed .in{padding-top:0}#man .bar,#guide .bar,#pn .bar,#ed .bar{padding-top:28px}}
 </style></head><body>
 <main>
 <button id="upd" hidden style="width:100%;margin-bottom:10px;border-color:var(--ok);color:var(--ok)">Update ready, tap to reload</button>
