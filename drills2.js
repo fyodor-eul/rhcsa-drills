@@ -9,7 +9,8 @@ const SAMPLE = S => {
   put('/root/access.log', ['10.0.0.5 - - "GET / HTTP/1.1" 200 512', '10.0.0.9 - - "GET /admin HTTP/1.1" 403 99', '10.0.0.5 - - "GET /cart HTTP/1.1" 500 12', '10.0.0.7 - - "POST /login HTTP/1.1" 200 77', '10.0.0.5 - - "GET /x HTTP/1.1" 404 5', '10.0.0.9 - - "GET /help HTTP/1.1" 200 1024'].join('\n') + '\n');
   put('/srv/www/index.html', '<h1>hi</h1>\n', { age: .2 }); put('/srv/www/about.html', '<p>about</p>\n<!-- TODO photo -->\n', { age: 20 }); put('/srv/www/img/Logo.PNG', 'img', { age: 100 }); put('/srv/www/img/photo.png', 'img', { sz: 157286400, age: 3, u: 'sara', g: 'sara' }); put('/srv/www/empty.txt', '', { age: 9 }); put('/srv/www/cache', '', { k: 'd' }); put('/srv/www/cache/a.tmp', 'x', { age: 12 }); put('/srv/www/cache/b.tmp', 'y', { age: .1 }); put('/srv/www/open.sh', '#!/bin/bash\n# TODO fix\necho\n', { m: 0o777, age: 8 }); put('/srv/www/conf/site.conf', 'listen = 80\n', { age: 2, u: 'omar', g: 'omar', m: 0o640 }); put('/srv/www/conf/latest', 'site.conf', { k: 'l', m: 0o777 });
   put('/usr/bin/passwd', 'ELF', { m: 0o4755, age: 300 }); put('/usr/bin/su', 'ELF', { m: 0o4755, age: 300 }); put('/usr/bin/less', 'ELF', { m: 0o755, age: 300 }); put('/backup', '', { k: 'd' }); put('/root/docs/a.txt', 'a\n'); put('/root/docs/b.txt', 'b\n'); put('/root/docs/tmp/c.tmp', 'c\n');
-  const L = [['docs', 'd'], ['docs/a.txt', 'f', 'old a\n'], ['docs/b.txt', 'f', 'old b\n'], ['docs/notes/todo.txt', 'f', 'todo\n']].map(([p, k, c]) => ({ p, k, m: k === 'd' ? 0o755 : 0o644, u: 'root', g: 'root', c: c || '', t: Date.now() - 9 * 864e5 })); put('/backup/docs.tar.gz', '\x1fGZ\x1fTA' + JSON.stringify(L)); put('/root/site.zip', '\x1fZI' + JSON.stringify(L.slice(1))); put('/root/old.log.gz', '\x1fGZ08:00 ERROR disk\n08:01 INFO ok\n'); put('/root/big.log', 'x\n'.repeat(400)); put('/srv/app/debug.log', 'DEBUG\n', { sz: 4e9, keep: 1 }); S.locdb = ['/etc/ssh/sshd_config', '/root/staff.csv'];
+  const L = [['docs', 'd'], ['docs/a.txt', 'f', 'old a\n'], ['docs/b.txt', 'f', 'old b\n'], ['docs/notes/todo.txt', 'f', 'todo\n']].map(([p, k, c]) => ({ p, k, m: k === 'd' ? 0o755 : 0o644, u: 'root', g: 'root', c: c || '', t: Date.now() - 9 * 864e5 })); put('/backup/docs.tar.gz', '\x1fGZ\x1fTA' + JSON.stringify(L)); put('/backup/docs.tar.xz', '\x1fXZ\x1fTA' + JSON.stringify(L)); put('/root/site.zip', '\x1fZI' + JSON.stringify(L.slice(1))); put('/root/old.log.gz', '\x1fGZ08:00 ERROR disk\n08:01 INFO ok\n'); put('/root/big.log', 'x\n'.repeat(400)); for (const [p, c] of [['index.js', 'start()\n'], ['package.json', '{"name":"app"}\n'], ['src/util.js', '// TODO clean up\n'], ['node_modules/express/index.js', '// TODO\n'], ['node_modules/express/package.json', '{}\n'], ['.git/config', '[core]\n'], ['debug.log', 'x\n'], ['logs/run.log', 'x\n']]) put('/root/app/' + p, c);
+  put('/root/db.log.bz2', '\x1fBZ09:00 INFO ok\n09:02 ERROR locked\n09:03 INFO ok\n'); put('/root/mail.log.xz', '\x1fXZ07:00 INFO ok\n07:30 WARN slow\n07:45 INFO last line\n'); put('/srv/app/debug.log', 'DEBUG\n', { sz: 4e9, keep: 1 }); S.locdb = ['/etc/ssh/sshd_config', '/root/staff.csv'];
 };
 function runOn(line) {
   const S = new Sim({ setup: SAMPLE, host: 'sample' }); const now = Date.now(), out = stripAnsi(S.run(line).join('')).split('\n').map(l => l.trimEnd()).join('\n').replace(/\s+$/, '');
@@ -81,6 +82,21 @@ A('a16', Z, 'Unpack site.zip into the directory /srv.', 'unzip site.zip -d /srv'
 A('a17', Z, 'List what is in site.zip without unpacking it.', 'unzip -l site.zip', 'The same idea as tar -t.', { alt: ['unzip -v site.zip', 'zipinfo site.zip'] });
 A('a18', Z, 'Show the lines with ERROR in the compressed file old.log.gz, without unpacking it.', 'zgrep ERROR old.log.gz', 'zcat old.log.gz | grep ERROR works too. Old logs are often compressed.');
 A('a19', Z, 'Compress big.log with gzip, but keep the original.', 'gzip -k big.log', 'Without -k the original is replaced.');
+// leaving things out
+A('a20', Z, 'Pack the directory app into app.zip, but without app/node_modules.', "zip -r app.zip app -x 'app/node_modules/*'", 'The pattern must match the whole path, so end it with /*. -x node_modules alone leaves nothing out. Quote it, or the shell replaces the star first.');
+A('a21', Z, 'Pack app into app.zip, but without any node_modules or .git directory, at any depth.', "zip -r app.zip app -x '*/node_modules/*' '*/.git/*'", 'After -x you can give many patterns. The star also matches a slash here.');
+A('a22', Z, 'Pack app into app.tar.gz, but without node_modules and .git.', 'tar -czf app.tar.gz --exclude=node_modules --exclude=.git app', 'In tar the name is enough, at any depth. Put --exclude before the directory: after it, tar ignores it. Do not end it with a slash.');
+A('a23', Z, 'Pack app into app.tar.xz, compressed with xz, but without the files that end in .log.', "tar -cJf app.tar.xz --exclude='*.log' app", 'Quote the star. Without the quotes, the shell may replace it before tar sees it.');
+A('a24', Z, 'Copy app to /backup with rsync, keep modes and times, but leave out node_modules.', 'rsync -a --exclude=node_modules app /backup', 'cp has no option to leave something out, so use rsync. app without a slash copies the directory itself.');
+// xz, bzip2 and zstd
+A('a25', Z, 'Extract /backup/docs.tar.xz into the directory /srv.', 'tar -xf /backup/docs.tar.xz -C /srv', 'tar finds out the compression by itself when it extracts. -J also works.');
+A('a26', Z, 'Show the lines with ERROR in db.log.bz2, without unpacking the file.', 'bzgrep ERROR db.log.bz2', 'bzcat db.log.bz2 | grep ERROR does the same. For xz there are xzgrep and xzcat.');
+A('a27', Z, 'Show only the last line of mail.log.xz, without unpacking the file.', 'xzcat mail.log.xz | tail -1', 'xzcat prints the text and leaves the file alone. xz -dc is the same.');
+A('a28', Z, 'Extract /backup/docs.tar.gz into /srv, but without the first directory docs, so that a.txt lands directly in /srv.', 'tar -xzf /backup/docs.tar.gz -C /srv --strip-components=1', 'It removes that many directories from the start of each name. Useful for downloads with a version in the directory name.');
+A('a29', Z, 'Pack the directory docs into docs.tar.zst, compressed with zstd.', 'tar --zstd -cf docs.tar.zst docs', 'zstd is new and very fast, with files a little larger than xz. tar -caf chooses the compression from the ending of the name.');
+// the same idea in grep and find
+A('tx29', T, 'List the names of the files under app that contain TODO, but do not look in node_modules.', 'grep -rl --exclude-dir=node_modules TODO app', 'Without it, grep reads thousands of files that are not yours. --include=\'*.js\' reads only some files.');
+A('f21', F, 'Find all files under app whose name ends in .js, but do not go into app/node_modules.', "find app -path app/node_modules -prune -o -name '*.js' -print", '-prune stops find from going in. The -o means or, and -print at the end is needed.');
 // ---------- performance
 A('pf1', P, 'Show how long the server has been up, and its load of the last 1, 5 and 15 minutes.', 'uptime', 'Compare the load with the number of CPUs. If it is higher, processes are waiting. If the first number is the highest, it is getting worse.', { alt: ['w', 'cat /proc/loadavg'] });
 A('pf2', P, 'Show how many CPUs this server has.', 'nproc', 'A load of 4 is full on 4 CPUs, but easy on 16.', { alt: ['lscpu'] });
@@ -108,11 +124,16 @@ A('pf20', P, 'Set the tuned profile for the best throughput of a server: through
 const M = (n, d, s, o, x, e) => { if (Object.hasOwn(MAN, n)) { const have = MAN[n][2]; for (const l of o.split('\n')) if (!have.includes(l.split(' :: ')[0])) MAN[n][2] += '\n' + l } else MAN[n] = [d, s, o, x, e] };
 M('grep', 'x', 'x', "-A N :: also N lines after each match\n-B N :: also N lines before\n-C N :: also N lines on both sides\n-c :: count the lines\n-l :: only the names of the files\n-o :: only the part that matches\n-w :: whole words");
 M('find', 'x', 'x', '-iname PATTERN :: like -name, but ignores capitals\n-mmin [+-]N :: modified N minutes ago\n-newer FILE :: modified after FILE\n-empty :: empty files and directories\n-perm -MODE :: at least these bits\n-maxdepth N :: go only N levels deep\n-xdev :: stay on one filesystem\n! TEST :: the test must not be true\nA -o B :: A or B\n-delete :: delete the results, always the last word\n-exec CMD {} + :: one command for all results together');
-M('tar', 'x', 'x', '--exclude=PATTERN :: leave these out\n-C DIR :: change to DIR first');
+M('tar', 'x', 'x', '--exclude=NAME :: leave it out at any depth, written before the directory\n--exclude-vcs :: leave out .git and the like\n-X FILE :: read the names to leave out from FILE\n-C DIR :: change to DIR first\n--strip-components=N :: remove N directories from the start of each name\n--zstd :: compress with zstd\n-a :: choose the compression from the ending of the name');
+M('bzcat', 'print a file that is compressed with bzip2', 'bzcat FILE.bz2', 'bzgrep PATTERN FILE.bz2 :: search in it', 'bzcat db.log.bz2 | tail', 'bzip2, xzcat');
+M('bzgrep', 'search in files compressed with bzip2', 'bzgrep [grep options] PATTERN FILE.bz2', '-i :: ignore capitals', 'bzgrep ERROR db.log.bz2', 'bzcat, zgrep');
+M('xzcat', 'print a file that is compressed with xz', 'xzcat FILE.xz', 'xzgrep PATTERN FILE.xz :: search in it', 'xzcat mail.log.xz | tail -1', 'xz, bzcat');
+M('zstd', 'compress or decompress files with zstd', 'zstd [options] FILE', '-d :: decompress\n--rm :: delete the original, which zstd keeps if you do not say this\n-19 :: smaller, but slower', 'zstd app.log', 'xz, gzip');
+M('zcat', 'print a file that is compressed with gzip', 'zcat FILE.gz', 'zgrep PATTERN FILE.gz :: search in it', 'zcat old.log.gz | tail', 'gzip, zgrep');
 M('cp', 'copy files and directories', 'cp [options] SOURCE... DEST', '-r :: copy directories with everything in them\n-p :: preserve mode, owner and time\n-a :: archive: -r and -p, and links stay links\n-i :: ask before overwriting\n-u :: only when the source is newer\n-v :: show what is copied\nSOURCE/. :: the contents of the directory, with hidden files', 'cp -a /srv/app /backup/', 'mv, rsync');
 M('mv', 'move or rename files', 'mv [options] SOURCE... DEST', '-i :: ask before overwriting\n-n :: never overwrite\n-v :: show what is moved', 'mv app.conf app.conf.old', 'cp');
-M('rsync', 'copy only what is different', 'rsync [options] SOURCE DEST', '-a :: keep modes, owners, times and links\n-v :: show the files\n-n :: only show what would happen\n--delete :: delete in DEST what is not in SOURCE\nSOURCE/ :: with a slash at the end, the contents and not the directory', 'rsync -av /srv/www/ /backup/www/', 'cp');
-M('zip', 'pack files in a zip archive', 'zip [options] ARCHIVE.zip FILE...', '-r :: go into directories\n-q :: print nothing\n-x PATTERN :: leave these out', 'zip -r site.zip site', 'unzip, tar');
+M('rsync', 'copy only what is different', 'rsync [options] SOURCE DEST', '-a :: keep modes, owners, times and links\n-v :: show the files\n-n :: only show what would happen\n--exclude=NAME :: leave it out at any depth\n--delete :: delete in DEST what is not in SOURCE\nSOURCE/ :: with a slash at the end, the contents and not the directory', 'rsync -av /srv/www/ /backup/www/', 'cp');
+M('zip', 'pack files in a zip archive', 'zip [options] ARCHIVE.zip FILE...', "-r :: go into directories\n-q :: print nothing\n-x 'PATTERN' :: leave these out, with the whole path: 'app/node_modules/*'\n-9 :: smaller, but slower", "zip -r site.zip site\nzip -r app.zip app -x '*/node_modules/*' '*/.git/*'", 'unzip, tar');
 M('unzip', 'unpack a zip archive', 'unzip [options] ARCHIVE.zip [FILE...]', '-l :: only list the contents\n-d DIR :: unpack into DIR\n-o :: overwrite without asking\n-n :: never overwrite', 'unzip site.zip -d /srv', 'zip');
 M('zgrep', 'search in compressed files', 'zgrep [grep options] PATTERN FILE.gz', '-i :: ignore capitals\nzcat FILE.gz :: print the whole file', 'zgrep error messages-20260301.gz', 'grep, gzip');
 M('locate', 'find files by name from an index', 'locate [options] PATTERN', '-i :: ignore capitals\nupdatedb :: a separate command that makes the index new', 'locate sshd_config', 'find');
@@ -150,6 +171,9 @@ M('truncate', 'x', 'x', '-s 0 :: empty the file');
 M('systemctl', 'x', 'x', 'status PID :: the service of a process\nset-property UNIT MemoryMax=1G :: limit a service, for good\nset-property UNIT CPUQuota=50% :: limit its CPU\nedit UNIT :: change a unit in its own small file');
 
 // ---------- Guide
+{ const g = GUIDE.find(g => g.drills.includes(Z)); g.scenarios.push('## Send a project without node_modules', '`node_modules` is large, and `npm install` makes it again from `package.json`. Leave it out, and also `.git` and secrets in `.env`.', '```bash', 'du -sh app/* app/.git | sort -h             # what is big?', "zip -r app.zip app -x '*/node_modules/*' '*/.git/*' '*/.env'", 'unzip -l app.zip | grep -c node_modules     # must be 0', 'tar -czf app.tar.gz --exclude=node_modules --exclude=.git --exclude=.env app', '```');
+g.notes.push('### Leaving things out', '| Tool | How |', '| --- | --- |', "| zip | `-x 'app/node_modules/*'` |", '| tar | `--exclude=node_modules` before the directory |', '| rsync | `--exclude=node_modules` |', '| grep -r | `--exclude-dir=node_modules` |', '| find | `-path app/node_modules -prune -o ... -print` |', '- **zip** compares the whole path. `-x node_modules` leaves nothing out', '- **tar** needs only the name. `--exclude` after the directory has no effect, and neither does a name with a slash at the end', '- Quote patterns with a star', '- Always list the archive after it: `unzip -l`, `tar -tf`',
+'### Which compression?', '| Tool | Size | Speed | tar |', '| --- | --- | --- | --- |', '| gzip | good | fast | `-z` |', '| bzip2 | smaller | slow | `-j` |', '| xz | smallest | slowest | `-J` |', '| zstd | small | very fast | `--zstd` |', '- `zcat`, `bzcat` and `xzcat` print a compressed file. `zgrep`, `bzgrep` and `xzgrep` search in it', '- To extract, `tar -xf` finds out the type by itself') }
 GUIDE.push(
 { t: 'Text Tools', drills: [T, F], scenarios: [
 '## Who tried to log in?', 'Many failed logins are in `/var/log/secure`. Which addresses are the worst?', '```bash', "grep 'Failed password' /var/log/secure | head -3      # look at a few lines first", "grep 'Failed password' /var/log/secure | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn | head", '```',
@@ -174,6 +198,15 @@ notes: [
 '### Tools', '- `sysstat` has `iostat`, `pidstat`, `mpstat` and `sar`. `sar` also shows the past', '- `tuned-adm active` and `tuned-adm recommend` for the profile'] });
 
 // ---------- Lessons
+{ const l = LESSONS.find(l => l.id === 'archive'); l.cards.push(`## Leave things out
+A project can have huge directories that nobody needs in the archive, like \`node_modules\`.
+\`\`\`
+zip -r app.zip app -x 'app/node_modules/*'
+tar -czf app.tar.gz --exclude=node_modules app
+\`\`\`
+**zip** compares the whole path, so \`-x node_modules\` leaves nothing out. **tar** needs only the name, but \`--exclude\` must come before the directory.
+
+Look into the archive after it: \`unzip -l\` or \`tar -tf\`.`); l.quiz.push(['Which one leaves node_modules out?', ['tar -czf a.tgz --exclude=node_modules app', 'tar -czf a.tgz app --exclude=node_modules', 'zip -r a.zip app -x node_modules'], 'tar reads from left to right, so the exclude comes first. zip needs the whole path, with /* at the end.']); l.type.push('a22') }
 LESSONS.push(
 { id: 'text', t: 'Text tools: grep, cut, sed, awk', d: T, cards: [
 `## One tool, one job
