@@ -41,20 +41,21 @@ class Hw {
     if (k === 'uncard') { if (!this.pcie) return no('The slot is empty.'); this.shelf.push(this.pcie); this.pcie = null; return worked('You put the network card back on the shelf.') }
     const d = this.bay[x];
     if (k === 'data') { if (!d) return no('There is no disk in that bay.'); if (d.port !== null) return no('This disk already has a data cable.'); if (d.plug === 'sas') return no('The SATA cable does not go on. This is a SAS connector, with no gap between data and power. It needs a SAS controller, and this server has none.'); if (this.bay.some(b => b && b.port === y)) return no(`Port SATA${y} is already in use.`); d.port = y; return worked(`Data cable connected: bay ${x + 1} to SATA${y}.`) }
-    if (k === 'lead') { if (!d) return no('There is no disk in that bay.'); if (d.pw) return no('This disk already has power.'); d.pw = true; return worked(`Power lead connected to bay ${x + 1}.`) }
+    if (k === 'lead') { if (!d) return no('There is no disk in that bay.'); if (d.plug === 'sas') return no('The SATA lead does not go on. This is a SAS connector, with no gap between data and power, so it needs a SAS cable and a SAS controller. This server has none. Use a SATA disk.'); if (d.pw) return no('This disk already has power.'); d.pw = true; return worked(`Power lead connected to bay ${x + 1}.`) }
     if (k === 'undata') { if (!d || d.port === null) return no('No data cable there.'); d.port = null; return worked(`You unplugged the data cable from bay ${x + 1}.`) }
     if (k === 'unlead') { if (!d || !d.pw) return no('No power lead there.'); d.pw = false; return worked(`You unplugged the power lead from bay ${x + 1}.`) }
-    if (k === 'pull') { if (!d) return no('This bay is empty.'); if (d.port !== null || d.pw) return no('Its cables hold it. Unplug them first.'); if (d.os) return no('This is the disk with RHEL on it. It stays.'); this.bay[x] = null; this.shelf.push(d.id); (this.keep ??= {})[d.id] = { pt: d.pt, parts: d.parts, fs: d.fs }; return worked(`You put the ${d.label} back on the shelf.`) }
+    if (k === 'pull') { if (!d) return no('This bay is empty.'); if (d.port !== null || d.pw) return no('Its cables hold it. Unplug them first.'); if (d.os) return no('This is the disk with RHEL on it. It stays.'); this.bay[x] = null; this.shelf.push(d.id); (this.keep ??= {})[d.id] = { pt: d.pt, parts: d.parts, fs: d.fs, pv: d.pv }; return worked(`You put the ${d.label} back on the shelf.`) }
     return no('Nothing happens.');
   }
 }
-{ const f = CMD.free, p = CMD.ip;
+{ const f = CMD.free;
   CMD.free = function (a, io) { if (!this.hw) return f.call(this, a, io); const t = 15.5 + 15.6 * this.hw.ram.length, g = x => (x >= 10 ? Math.round(x) : x.toFixed(1)) + 'Gi'; io.p(`       total  used  free  available\nMem:   ${g(t).padEnd(5)} 1.1Gi ${g(t - 1.9).padEnd(5)} ${g(t - 1.1).padStart(9)}\nSwap:  4.0Gi    0B 4.0Gi`) };
-  CMD.ip = function (a, io) { const r = p.call(this, a, io); if (this.hw?.pcie && /^(a|l)/.test(a.find(x => x[0] !== '-') || '')) io.p('3: enp2s0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 state DOWN'); return r };
   CMD.lspci = function (a, io) { io.p('00:00.0 Host bridge: server chipset'); io.p('00:17.0 SATA controller: 4-port SATA 6 Gb/s AHCI controller'); io.p('01:00.0 Ethernet controller: onboard 1 Gb network'); if (this.hw?.pcie) io.p('02:00.0 Ethernet controller: 1 Gb network card, 1 port') };
 }
 const tower = (S, more, o) => { S.os = osDisk(S, { sectors: 234441648, model: 'SSD-120S', serial: 'S120107', tran: 'sata' }); S.os.parts[1].lvm[0].g = 104; S.os.parts[1].lvm[1].g = 4; S.hw = new Hw(S, { shelf: ['hdd2t', 'sas960', 'ssd120', 'nvme1t', 'ssd480', 'ram4', 'ram5', 'nic1g', 'wifi', ...more], ...o }) };
 { const f = LABS.find(l => l.id === 'b-free'), s = f.setup; f.hw = true; f.text += '\nTap Server to walk to the machine and add disks, memory or a network card.'; f.setup = S => { s(S); tower(S, ['ssd480b'], { free: true }) } }
+// Every lab on the simulated server has the machine too. A slip there does not fail the lab.
+for (const l of LABS) if (l.sim && !l.hw) { const s = l.setup; l.hw = true; l.setup = S => { s?.(S); tower(S, l.disk ? ['ssd480b'] : [], { free: true }); if (l.disk) { const H = S.hw; H.on = H.cover = false; for (const a of [['fit', 'ssd480', 1], ['data', 1, 1], ['lead', 1]]) H.act(a, S); H.slips.clear(); H.on = H.cover = true } } }
 // ---------- The job
 {
 const G4 = 400e9, fresh = S => S.hw.bay.find(d => d && !d.os && d.sectors * SEC >= G4 && !d.rota), live = S => { const d = fresh(S); return d && S.disks.includes(d) && S.hw.on ? d : null };

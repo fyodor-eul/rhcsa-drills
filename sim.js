@@ -48,7 +48,7 @@ class Sim {
   bootUp() {
     this.user = 'root'; this.cwd = '/root'; this.stack = []; this.code = 0; this.env = { HOME: '/root', USER: 'root', SHELL: '/bin/bash', PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin' }; this.up = Date.now(); this.journal = []; this.emergency = null; this.autofs = null; this.exports = []; this.syncDisks();
     this.mounts = [{ src: '/dev/mapper/rhel-root', dir: '/', type: 'xfs', opts: ['rw', 'relatime'], fs: this.root }]; this.host = (this.read('/etc/hostname') || 'localhost').trim();
-    for (const u of Object.values(this.units)) { u.active = false; u.failed = false }
+    for (const u of Object.values(this.units)) { u.active = false; u.failed = false } this.loadUnits?.(); this.nmBoot?.();
     this.bool = { ...this.boolp }; const sl = (this.read('/etc/selinux/config') || '').match(/^SELINUX=(\w+)/m); this.se = sl ? { enforcing: 'Enforcing', permissive: 'Permissive', disabled: 'Disabled' }[sl[1]] || 'Enforcing' : 'Enforcing';
     const fails = [], net = [];
     for (const e of this.fstab()) { if (e.bad || e.type === 'swap' || e.dir === '/' || e.opts.includes('noauto')) continue; if (/^nfs/.test(e.type) || e.opts.includes('_netdev')) { net.push(e); continue } if (!this.look(e.dir).node) this.mkdirp(e.dir); const r = this.mount(e.src, e.dir, e.type, e.opts); if (r && !e.opts.includes('nofail')) fails.push([e, r]) }
@@ -193,7 +193,7 @@ class Sim {
   }
   call(w, io) {
     let [n, ...a] = w; if (n === 'yum') n = 'dnf'; const f = Object.hasOwn(CMD, n.replace(/^\/(usr\/)?(local\/)?s?bin\//, '')) && CMD[n.replace(/^\/(usr\/)?(local\/)?s?bin\//, '')];
-    const need = { exportfs: 'nfs-utils', showmount: 'nfs-utils', automount: 'autofs', httpd: 'httpd', apachectl: 'httpd', tree: 'tree', semanage: 'policycoreutils-python-utils' }[n];
+    const need = { exportfs: 'nfs-utils', showmount: 'nfs-utils', automount: 'autofs', httpd: 'httpd', apachectl: 'httpd', tree: 'tree', semanage: 'policycoreutils-python-utils', podman: 'podman' }[n];
     if (n[0] !== '/' && !n.includes('/') && (!f || (need && !this.pkgs.has(need)))) { if (/^(for|while|until|if|case|function)$/.test(n)) { io.e('(The simulated shell has no loops or if.)'); return 2 } if (!need && typeof MAN !== 'undefined' && Object.hasOwn(MAN, n)) { io.e(`${n}: this command is not in the simulator yet.`); return 127 } io.e(`bash: ${n}: command not found...`); return 127 }
     if (!f) { const l = this.look(n); if (!l.node) { io.e(`-bash: ${n}: ${enoent}`); return 127 } if (l.node.k === 'd') { io.e(`-bash: ${n}: Is a directory`); return 126 } if (!(l.node.m & 0o111)) { io.e(`-bash: ${n}: Permission denied`); return 126 } for (const x of l.node.c.split('\n')) if (x.trim() && x[0] !== '#') { const t = lex(x); for (const y of [t]) { const s = this.out; this.code = this.pipe(y.filter(z => !['&&', ';', '||', '&'].includes(z.op))) } } return this.code }
     try { return f.call(this, a, io, n) ?? 0 } catch (e) { if (e instanceof Usage) { io.e(e.message); return 2 } throw e }
