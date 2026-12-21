@@ -27,7 +27,10 @@ button,select{min-height:44px;background:var(--pane);border:1px solid var(--line
 header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between}
 h1{font-size:17px;margin:0}
 #stat{color:var(--dim);font-size:14px;margin:0;flex-basis:100%}
-#nav{display:flex;gap:6px;flex-basis:100%}#nav button{flex:1 1 auto;font-size:14px;padding:0 2px}
+/* Sections live in a bar at the bottom, in reach of the thumb. It hides while the keyboard is open. */
+:root{--tabh:56px}#tabs{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;height:56px;box-sizing:content-box;background:var(--bg);border-top:1px solid var(--line)}#tabs[hidden],body.tt #tabs{display:none}
+#tabs button{flex:1;min-width:0;border:0;border-radius:0;background:none;padding:6px 0 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--dim)}#tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#tabs [aria-current=page]{color:var(--red)}#tabs button,#tabs button:active{background:none;-webkit-tap-highlight-color:transparent}button{-webkit-tap-highlight-color:transparent}
+main{padding-bottom:calc(var(--tabh) + 24px)}#man,#guide,#pn,#ed{bottom:var(--tabh)!important}.note summary{cursor:pointer;color:var(--dim)}.note[open] summary{margin-bottom:6px}
 #topic{flex:0 1 200px}header h1{flex:none}header{flex-wrap:wrap}#task{white-space:pre-line}
 .out{white-space:pre!important;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;overflow-wrap:normal!important;font-size:13px;color:var(--dim)}
 .full{font-weight:700}
@@ -45,7 +48,7 @@ form label{color:var(--red);font-weight:700}
 .note{color:var(--dim);font-size:13px;margin-top:16px}
 /* On a phone the page is a box above the keyboard, and the extra keys sit on top of the keyboard. */
 #kbar{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;gap:1px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;background:#242124;border-top:1px solid #2f2b2e}#kbar[hidden]{display:none}#kbar::-webkit-scrollbar{display:none}#kbar button{flex:1 0 auto;min-width:42px;min-height:44px;border:0;border-radius:0;background:none;padding:0 10px;font-size:17px;color:#e9e4e5}#kbar button:active{background:#3a3639}
-body.app{overflow:hidden}body.app>main{position:fixed;left:0;right:0;top:0;height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}body.app>#pn{bottom:auto;height:100%}body.app #keys,body.app #qk{display:none}
+body.app{overflow:hidden}body.app>main{position:fixed;left:0;right:0;top:0;height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}body.app>#pn,body.app>#guide,body.app>#man,body.app>#ed{bottom:auto!important}body.app #keys,body.app #qk{display:none}
 #man,#guide,#pn,#ed{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:2}
 #man .bar,#guide .bar,#pn .bar,#ed .bar{position:sticky;top:0;background:var(--bg);display:flex;gap:8px;padding:8px 0}
 #find,#gfind{flex:1;background:var(--pane);border:1px solid var(--line);border-radius:6px;height:44px;padding:0 12px}
@@ -85,19 +88,20 @@ body.app{overflow:hidden}body.app>main{position:fixed;left:0;right:0;top:0;heigh
 .wrap textarea{position:relative;flex:none;width:100%;height:44px;margin:0;border:0;border-radius:0;outline:0;background:none;resize:none;overflow:hidden;caret-color:var(--red);-webkit-appearance:none}.wrap textarea.hl{color:transparent;-webkit-text-fill-color:transparent}
 input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1}
 /* As a Home Screen app the page starts right under the status bar, where iOS blurs it. */
-@media (display-mode:standalone){main{padding-top:30px}#man .in,#guide .in,#pn .in,#ed .in{padding-top:0}#man .bar,#guide .bar,#pn .bar,#ed .bar{padding-top:28px}}
+@media (display-mode:standalone){:root{--tabh:74px}#tabs{padding-bottom:18px}main{padding-top:30px}#man .in,#guide .in,#pn .in,#ed .in{padding-top:0}#man .bar,#guide .bar,#pn .bar,#ed .bar{padding-top:28px}}
 </style></head><body>
 <main>
 <button id="upd" hidden style="width:100%;margin-bottom:10px;border-color:var(--ok);color:var(--ok)">Update ready, tap to reload</button>
-<header><h1>SysForge</h1><select id="topic" aria-label="Topic"></select><div id="nav"><button id="blearn">Learn</button><button id="blab">Labs</button><button id="binc">Incidents</button><button id="bguide">Guide</button><button id="bprog">Progress</button></div><p id="stat"></p></header>
+<header><h1>SysForge</h1><select id="topic" aria-label="Topic"></select><button id="bguide" hidden>Guide</button><p id="stat"></p></header>
 <p id="task" aria-live="polite"></p>
 <ul id="req" hidden></ul>
 <div id="log" role="log"></div>
 <form id="f"><label for="cmd" id="ps">#</label><span class="wrap"><span class="mir" aria-hidden="true"></span><textarea id="cmd" rows="1" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></textarea></span></form>
 <div class="row" id="keys"></div>
 <div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="bask">Copy</button><button id="run">Run</button></div>
-<p class="note">You are root. Most commands are marked, not executed. In Text tools, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, retry, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</p>
+<details class="note"><summary>How it works</summary>You are root. Most commands are marked, not executed. In Text tools, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, retry, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</details>
 </main>
+<nav id="tabs" aria-label="Sections"><button id="bdrill" data-tab="bdrill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5 5-5 5M12 17h8"/></svg><span>Drills</span></button><button id="blearn" data-tab="blearn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span>Learn</span></button><button id="blab" data-tab="blab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg><span>Labs</span></button><button id="binc" data-tab="binc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.01"/></svg><span>Incidents</span></button><button id="bprog" data-tab="bprog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M10 20V6M16 20v-9M22 20H2"/></svg><span>Progress</span></button></nav>
 <div id="kbar" hidden role="toolbar" aria-label="Extra keys"></div>
 <div id="man" hidden role="dialog" aria-label="Manual"><div class="in"><div class="bar"><input id="find" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="search, like man -k" aria-label="Search manual pages"><button id="q">q quit</button></div><div id="page"></div></div></div>
 <div id="pn" hidden role="dialog" aria-labelledby="pt"><div class="in"><div class="bar"><h2 id="pt"></h2><button id="pclose">Close</button></div><div id="pb"></div></div></div>
@@ -294,7 +298,11 @@ $('esave').onclick=edSave;$('eclose').onclick=edClose;$('eman').onclick=()=>open
 $('eans').onclick=()=>{help=true;keep();$('es').hidden=false;$('es').innerHTML=eg().a.split('\n').map(hl).join('\n');$('es').scrollIntoView({block:'nearest'})};
 $('ta').onkeydown=e=>{if(e.key==='Escape')edClose();if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();edSave()}};
 $('blab').onclick=()=>labList();
-const open=(t,h)=>{$('pt').textContent=t;$('pb').innerHTML=h;$('pn').hidden=false;$('pn').scrollTop=0};
+// Which tab is lit. A list that a tab opens is its home, and has no Close button.
+const ROOT={Learn:'blearn',Labs:'blab',Incidents:'binc',Progress:'bprog'};let TAB='bdrill';
+const lit=id=>{TAB=id;for(const b of document.querySelectorAll('#tabs button'))b.id===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')};
+const home=()=>{for(const i of['pn','guide','man','ed'])if(i!=='ed'||$('ed').hidden)$(i).hidden=true;if(!$('ed').hidden)edClose();lit('bdrill')};
+const open=(t,h)=>{$('guide').hidden=$('man').hidden=true;if(ROOT[t])lit(ROOT[t]);$('pclose').hidden=!!ROOT[t];$('pt').textContent=t;$('pb').innerHTML=h;$('pn').hidden=false;$('pn').scrollTop=0};
 function incList(){
  const o=INCIDENTS.filter(i=>!st.inc[i.id]),k=INCIDENTS.filter(i=>st.inc[i.id]);
  const row=i=>`<button class="li" data-i="${i.id}">${esc(i.t)}<span>${esc(i.host)}${st.inc[i.id]?st.inc[i.id].c?', solved clean':', solved':''}</span></button>`;
@@ -304,18 +312,18 @@ function progress(){newSet();
  const row=(c,a)=>`<button class="mb" data-c="${esc(c)}">${esc(c)}<span>${bar(avg(a))} ${String(Math.floor(avg(a)*100)).padStart(3)}%</span></button>`;
  const rest=today()-st.run.rest<7;
  open('Progress',`<p>Today ${bar(q/10)} ${q}/10</p><p>Streak: ${days(n)}. Best: ${days(st.run.best)}.</p><p class="dim">${rest?'Your rest day this week is used.':'You can miss one day a week without losing the streak.'}</p><h3>Mastery</h3>${[...new Set(TASKS.map(t=>t.c))].map(c=>row(c,TASKS.filter(t=>t.c===c))).join('')}${row(ALL,TASKS)}<p class="dim">Each task needs five correct answers on different days, without help. A mistake sets it back to zero. Tap a topic to drill it.</p><h3>Lessons</h3><p>${LESSONS.filter(l=>st.learn[l.id]?.ok).length} of ${LESSONS.length} passed.</p><h3>Labs</h3><p>${LABS.filter(l=>st.labs[l.id]?.n).length} of ${LABS.length-1} done, ${LABS.filter(l=>st.labs[l.id]?.c).length} without help.</p><h3>Incidents</h3><p>${Object.keys(st.inc).length} of ${INCIDENTS.length} solved, ${Object.values(st.inc).filter(x=>x.c).length} clean.</p>`)}
-$('binc').onclick=incList;$('bprog').onclick=progress;$('pclose').onclick=()=>{$('pn').hidden=true};
+$('binc').onclick=incList;$('bprog').onclick=progress;$('pclose').onclick=()=>{if(TAB==='blearn')return learnList();home()};$('bdrill').onclick=home;lit('bdrill');new MutationObserver(()=>{if($('pn').hidden&&$('guide').hidden&&TAB!=='bdrill'&&TAB!=='blearn')lit('bdrill')}).observe($('pn'),{attributes:true,attributeFilter:['hidden']});
 $('pb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.className==='copy')return copyCode(b);if(b.dataset.a)return act(b.dataset.a,b);$('pn').hidden=true;
  if(b.dataset.i){const o=INCIDENTS.filter(i=>!st.inc[i.id]);return incLoad(b.dataset.i==='?'?shuf(o)[0]:INCIDENTS.find(i=>i.id===b.dataset.i))}
  if(b.dataset.lab)return labLoad(LABS.find(l=>l.id===b.dataset.lab));
  if(b.dataset.c){$('topic').value=b.dataset.c;cur=null;next()}};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!TT)$('pn').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!TT)home()});
 // ---------- Learn: cards, then a quiz
 let L=null;
 const pct=l=>st.learn[l.id]||{};
 function learnList(){
  const nx=LESSONS.find(l=>!pct(l).ok),n=LESSONS.filter(l=>pct(l).ok).length;L=null;
- open('Learn',`<p>${bar(n/LESSONS.length)} ${n} of ${LESSONS.length} passed. Read a few short cards, then take a short quiz.</p>`+(nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="${pct(nx).c||0}">${pct(nx).c?'Continue':'Start'}: ${esc(nx.t)}</button>`:'<p class="ok">You passed every lesson. Retake a quiz any time.</p>')
+ open('Learn',`<p>${bar(n/LESSONS.length)} ${n} of ${LESSONS.length} passed. Read a few short cards, then take a short quiz.</p><button class="go" data-a="guide">Guide: notes and real scenarios</button>`+(nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="${pct(nx).c||0}">${pct(nx).c?'Continue':'Start'}: ${esc(nx.t)}</button>`:'<p class="ok">You passed every lesson. Retake a quiz any time.</p>')
  +LESSONS.map((l,i)=>`<button class="li" data-a="card" data-l="${l.id}" data-n="0">${i+1}. ${esc(l.t)}<span${pct(l).ok?' class="ok"':''}>${pct(l).s!==undefined?'Best '+pct(l).s+'/'+(l.quiz.length+l.type.length)+(pct(l).ok?', passed':', not passed yet'):'New'}</span></button>`).join(''))}
 function card(l,n){
  const c=l.cards,last=n===c.length-1;st.learn[l.id]={...pct(l),c:n};save();
@@ -348,7 +356,7 @@ function result(){
  open(l.t,`<p class="q">${bar(good/n)} ${good} of ${n} right</p><p class="${ok?'ok':'bad'}">${ok?(first?'Lesson passed.':'Passed again.'):'You need '+Math.ceil(n*.8)+' to pass. Read the cards once more and try again.'}</p><p>The commands you typed join your daily reviews from tomorrow, so you do not forget them.</p>${ok&&nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="0">Next lesson: ${esc(nx.t)}</button>`:''}${ok?'':`<button class="go pri" data-a="card" data-l="${l.id}" data-n="0">Read the cards again</button>`}<button class="go" data-a="quiz" data-l="${l.id}">Retake the quiz</button>${LABS.filter(x=>x.d===l.d).map(x=>`<button class="go" data-lab="${x.id}">Lab: ${esc(x.t)}</button>`).join('')}<button class="go" data-c="${esc(l.d)}">Drill ${esc(l.d)}</button><button class="go" data-a="list">All lessons</button>`)}
 function act(a,b){
  const l=b?.dataset.l&&LESSONS.find(x=>x.id===b.dataset.l),n=+b?.dataset.n;
- if(a==='list')return learnList();if(a==='card')return card(l,n);if(a==='quiz')return quiz(l);
+ if(a==='list')return learnList();if(a==='guide'){lit('blearn');return $('bguide').click()}if(a==='card')return card(l,n);if(a==='quiz')return quiz(l);
  if(a==='man')return openMan();
  const x=L.q[L.at];
  if(a==='more'){L.at++;return L.at<L.q.length?ask1():result()}
@@ -403,14 +411,14 @@ function gpage(i,p='scenarios',n){
  gi.innerHTML=`<h2>${esc(g.t)}</h2><div class="seg"><button data-g="${i}" data-p="scenarios" aria-pressed="${p==='scenarios'}">Scenarios</button><button data-g="${i}" data-p="notes" aria-pressed="${p==='notes'}">Notes</button></div>${md(g[p])}<div class="row">${g.drills.map(d=>`<button data-d="${esc(d)}">Drill ${esc(d)}</button>`).join('')}</div>`;
  const e=n>0?$('s'+n):null;e?e.scrollIntoView():$('guide').scrollTop=0}
 $('bguide').onclick=()=>{$('guide').hidden=false;if(!gi.childElementCount||$('gback').hidden)gindex($('gfind').value)};
-$('gclose').onclick=()=>{$('guide').hidden=true};
+$('gclose').onclick=()=>{$('guide').hidden=true;if(TAB==='blearn'&&$('pn').hidden)learnList()};
 $('gback').onclick=()=>{gindex($('gfind').value);$('guide').scrollTop=gs};
 $('gfind').oninput=e=>{gindex(clean(e.target.value));$('guide').scrollTop=0};
 gi.onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.className==='copy')return copyCode(b);
- if(b.dataset.d){$('guide').hidden=true;$('topic').value=b.dataset.d;cur=null;next();return}
+ if(b.dataset.d){home();$('topic').value=b.dataset.d;cur=null;next();return}
  if(b.classList.contains('li'))gs=$('guide').scrollTop;gpage(+b.dataset.g,b.dataset.p,+b.dataset.n)};
-addEventListener('keydown',e=>{if(e.key==='Escape')$('guide').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('guide').hidden)$('gclose').click()});
 function run(raw){
  const s=clean(raw).trim();
  if(!s){if(done)inc?(inc.req?labList():incList()):next();return}
@@ -451,8 +459,8 @@ for(const e of['pointerdown','mousedown'])$('kbar').addEventListener(e,x=>x.prev
 $('kbar').onclick=e=>{const k=e.target.dataset.k,c=typing()||($('qc')||$('cmd'));if(!k)return;if(k==='←'||k==='→'){const p=Math.max(0,c.selectionStart+(k==='←'?-1:1));c.setSelectionRange(p,p);return c.focus()}press(k,c)};
 if(matchMedia('(pointer:coarse)').matches&&window.visualViewport&&window===window.top){
  const V=window.visualViewport,B=$('kbar');document.body.classList.add('app');let was=false;
- const dock=()=>{const kb=innerHeight-V.height>120,a=kb&&!document.body.classList.contains('tt')&&typing();B.hidden=!a;const h=a?B.offsetHeight:0,y=V.offsetTop;
-  for(const x of[document.querySelector('main'),$('pn')]){x.style.height=V.height-h+'px';x.style.transform=y?`translateY(${y}px)`:''}
+ const dock=()=>{const kb=innerHeight-V.height>120,a=kb&&!document.body.classList.contains('tt')&&typing();B.hidden=!a;$('tabs').hidden=kb;const h=a?B.offsetHeight:0,t=kb?0:$('tabs').offsetHeight,y=V.offsetTop;document.documentElement.style.setProperty('--tabh',t+'px');
+  for(const x of[document.querySelector('main'),$('pn'),$('guide'),$('man'),$('ed')]){x.style.height=V.height-h-(x.tagName==='MAIN'?0:t)+'px';x.style.bottom='auto';x.style.top='0';x.style.transform=y?`translateY(${y}px)`:''}
   B.style.transform=`translateY(${y+V.height-h}px)`;if(a&&!was){const f=a.closest('form');f.nextElementSibling.nextElementSibling?.scrollIntoView({block:'nearest'});f.scrollIntoView({block:'nearest'})}was=!!a};
  for(const e of['resize','scroll'])V.addEventListener(e,dock);addEventListener('resize',dock);for(const e of['focusin','focusout'])document.addEventListener(e,()=>setTimeout(dock));
  const M=new MutationObserver(dock);M.observe(document.body,{attributes:true,attributeFilter:['class']});for(const i of['man','guide','pn'])M.observe($(i),{attributes:true,attributeFilter:['hidden']});dock()}
