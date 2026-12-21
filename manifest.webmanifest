@@ -1,6 +1,6 @@
 {
-  "name": "RHCSA typing drills",
-  "short_name": "RHCSA",
+  "name": "SysForge",
+  "short_name": "SysForge",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
