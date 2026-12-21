@@ -20,9 +20,9 @@ function runOn(line) {
 }
 // null when the line does the same as the answer. Else what to show: the output, error lines apart from it, and then what is wrong.
 function runSame(task, line) {
-  if (line.trim() === task.s) return null; const a = task.res ??= runOn(task.s), b = runOn(line); if (a.tree === b.tree && (a.out === b.out || ((!a.out || /^\s+adding/.test(a.out)) && !/cannot|rror|denied|No such/.test(b.out)))) return null;
+  const a = task.res ??= runOn(task.s), b = line.trim() === task.s ? a : runOn(line), ok = a.tree === b.tree && (a.out === b.out || ((!a.out || /^\s+adding/.test(a.out)) && !/cannot|rror|denied|No such/.test(b.out)));
   const r = [], L = b.out ? b.out.split('\n') : []; for (const l of L.slice(0, 20)) { const k = l.startsWith('-bash:') || b.errs.has(l) ? 'bad' : 'out'; r.at(-1)?.k === k ? r.at(-1).m += '\n' + l : r.push({ k, m: l }) } if (L.length > 20) r.push({ k: 'dim', m: `and ${L.length - 20} more lines` });
-  if (r.length && r.every(x => x.k === 'bad')) return r;
+  if (ok) { r.ok = true; return r } if (r.length && r.every(x => x.k === 'bad')) return r;
   r.push({ k: 'warn', m: a.out === b.out ? (b.out ? 'The output is right, but the files are not as they should be.' : 'It ran, but the files are not as they should be.') : b.out ? 'It ran, but this is not the result the task asks for.' : 'It ran, but it printed nothing.' }); return r;
 }
 {

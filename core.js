@@ -113,7 +113,7 @@ function mark(task, prog, line) {
     if (/^(vi|vim|nano|visudo|crontab|systemctl)\b/.test(line.trim()) && /^(vi|vim|nano|visudo)\b|\b(-e|edit)\b/.test(line.trim())) return [{ k: 'dim', m: 'Editing ' + now.file + '. Type one line at a time.' }];
     if (!/^(sudo )?echo\b/.test(line.trim())) return [{ k: 'bad', m: 'That is not the next line of ' + now.file + '. Check the spelling, the order and the separators. Try man or hint.' }];
   }
-  if (task.run && typeof Sim !== 'undefined') { const r = runSame(task, line); if (!r) { prog[0] = task.a[0].length; return [] } return r }
+  if (task.run && typeof Sim !== 'undefined') { const r = runSame(task, line); if (r.ok) prog[0] = task.a[0].length; return r }
   let cmds; try { cmds = split(line) } catch (e) { return [{ k: 'bad', m: String(e) }] }
   const out = [];
   for (const c of cmds) {
