@@ -35,10 +35,10 @@ main{padding-bottom:calc(var(--tabh) + 24px)}#man,#guide,#pn,#ed{bottom:var(--ta
 .out{white-space:pre!important;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;overflow-wrap:normal!important;font-size:13px;color:var(--dim)}
 .full{font-weight:700}
 #task{font-size:19px;line-height:1.4;font-weight:500;margin:14px 0 12px}
-#log{font-size:15px}
+#log{font-size:15px}#log:empty{display:none}
 #log div{white-space:pre-wrap;overflow-wrap:anywhere}
 .ok{color:var(--ok)}.bad{color:var(--red)}.warn{color:#f2cd7c}.dim{color:var(--dim)}
-form{display:flex;gap:8px;align-items:center;margin:6px 0 10px;border-bottom:1px solid var(--line)}
+form{display:flex;gap:8px;align-items:center;margin:0 0 10px;border-bottom:1px solid var(--line)}
 form label{color:var(--red);font-weight:700}
 
 .row{display:flex;gap:6px;margin-bottom:8px}.row button{flex:1;padding:0 4px}#keys{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#keys button{flex:1 0 42px}

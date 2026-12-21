@@ -18,7 +18,7 @@ function looks(line) { let L; try { L = split(line) } catch { return false } ret
 // The practice server, with the paths that the task names, so that a look at them shows something.
 function lookOn(task, line) {
   const S = new Sim({ host: 'sample', setup(S) { SAMPLE(S); for (const p of new Set((task.t.match(/(?<![\w.])\/[\w./-]*\w/g) || []))) if (!S.root.get(p) && !/^\/(proc|sys|dev)\b/.test(p)) { const q = p.split('/'); for (let i = 2; i < q.length; i++) { const d = q.slice(0, i).join('/'); if (!S.root.get(d)) S.root.set(d, { ...mkNode('d'), z: S.defLabel(d) }) } S.root.set(p, { ...mkNode(/\.\w+$/.test(p) && !/^\/(etc|srv|home|var|opt|mnt|data)\/?[\w-]*$/.test(p) || /^\/etc\/[^/]+$/.test(p) ? 'f' : 'd'), z: S.defLabel(p) }) } } });
-  const r = [], L = stripAnsi(S.run(line).join('')).replace(/\s+$/, '').split('\n'), E = new Set((S.errs || []).flatMap(x => stripAnsi(x).split('\n'))); if (L.length === 1 && !L[0]) return [{ k: 'dim', m: '(no output)' }];
+  const r = [], L = stripAnsi(S.run(line).join('')).replace(/\s+$/, '').split('\n'), E = new Set((S.errs || []).flatMap(x => stripAnsi(x).split('\n'))); if (L.length === 1 && !L[0]) { r.look = true; return r }
   for (const l of L.slice(0, 20)) { const k = l.startsWith('-bash:') || E.has(l) ? 'bad' : 'out'; r.at(-1)?.k === k ? r.at(-1).m += '\n' + l : r.push({ k, m: l }) } if (L.length > 20) r.push({ k: 'dim', m: `and ${L.length - 20} more lines` }); r.look = true; return r;
 }
 function runOn(line) {
