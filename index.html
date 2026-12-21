@@ -367,7 +367,7 @@ function act(a,b){
  if(a==='run'){
   const s=clean($('qc').value).trim();$('qc').value='';if(!s)return;hist.push(s);hi=hist.length;qsay('# '+s);
   const w=s.split(/\s+/);if(w[0]==='man'){const k=w.slice(1).filter(y=>!/^\d$/.test(y)).join('-');if(w[1]==='-k'){openMan();$('find').value=w.slice(2).join(' ');return index($('find').value)}return Object.hasOwn(MAN,k)?openMan(k):qsay('No manual entry for '+k,'bad')}
-  mark(x.t,L.prog,s).forEach((r,i,a)=>{qsay(r.m,r.k);if(!i&&a.some(x=>/bad|warn/.test(x.k)))L.err++});
+  {const a=mark(x.t,L.prog,s);a.forEach(r=>r.m&&qsay(r.m,r.k));if(!a.look&&a.some(x=>/bad|warn/.test(x.k)))L.err++}
   if(x.t.a.some((q,i)=>L.prog[i]===q.length))return end(true);
   $('qc').focus()}}
 $('blearn').onclick=learnList;
@@ -439,8 +439,8 @@ function run(raw){
  if(done){again=true;done=false;miss=0;help=true;prog=cur.a.map(()=>0);$('run').textContent='Run';$('bans').textContent='Answer'}
  if(inc)return runInc(s);
  const r=mark(cur,prog,s);
- r.forEach(x=>say(x.m,x.k));
- if(r.some(x=>/bad|warn/.test(x.k)))miss++;
+ r.forEach(x=>x.m&&say(x.m,x.k));
+ if(!r.look&&r.some(x=>/bad|warn/.test(x.k)))miss++;
  ps();
  if(cur.a.some((q,i)=>prog[i]===q.length)){say('Correct.','ok');finish(!miss&&!help);ps()}
 }

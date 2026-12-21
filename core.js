@@ -130,7 +130,8 @@ function mark(task, prog, line) {
     if (moved) { out.push({ k: 'ok', m: 'Good. There is another step.' }); continue }
     if (task.x?.some(x => fit(x, p) === 3)) { out.push({ k: 'dim', m: 'Fine, though not required here.' }); continue }
     const vi = /^(vi|vim|nano|visudo)$/.test(p.cmd);
-    out.push({ k: vi ? 'dim' : 'bad', m: vi ? 'There is no editor here. Use echo with >> to add the line.' : later ? 'Right command, but something has to come before it.' : best === 2 ? 'Right command and options. Check the arguments and their order.' : best === 1 ? 'Right command. Check the options: one is wrong, missing or extra.' : 'Not the command for this step. Try man -k or hint.' });
+    if (best === 0 && !later && !vi && typeof lookOn !== 'undefined' && looks(line)) return lookOn(task, line);
+    out.push({ k: vi ? 'dim' : 'bad', m: vi ? 'There is no editor here. Use echo with >> to add the line.' : later ? 'Right command, but something has to come before it.' : best === 2 ? 'Right command and options. Check the arguments and their order.' : best === 1 ? 'Right command. Check the options: one is wrong, missing or extra.' : '' });
     break;
   }
   return out;
