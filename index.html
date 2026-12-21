@@ -186,7 +186,7 @@ live($('cmd'));addEventListener('resize',()=>{paint($('cmd'));$('qc')&&paint($('
 function say(s,c=''){const d=document.createElement('div');d.className=c==='cmd'?'':c;if(c==='cmd'||(!c&&s.startsWith('# ')))d.innerHTML=cmdHtml(s);else if(c==='out')d.innerHTML=hlOut(s);else d.textContent=s;$('log').append(d);if(c!=='ai')ev.push(s);return d}
 // Retry gives the same task once more. The answer is cleared away, and the score stays as it is.
 const retry=()=>{if(inc)return inc.req?undefined:incLoad(inc);load(cur,true);say('Once more, from memory.','dim');$('cmd').focus()};
-function load(t,re=false){again=re;$('bans').textContent='Answer';$('req').hidden=true;ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').textContent=t.t;$('log').textContent='';$('run').textContent='Run';stat();ps()}
+function load(t,re=false){again=re;if(typeof psReset!=='undefined')psReset();$('bans').textContent='Answer';$('req').hidden=true;ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').textContent=t.t;$('log').textContent='';$('run').textContent='Run';stat();ps()}
 // The prompt is # for a command and + for a line of a file.
 function ps(){if(inc){$('ps').textContent=S.edit?'+':'#';$('cmd').placeholder=inc.req?'type a command, or vim FILE':S.edit?'type a line of the file':'investigate, then fix';return}
  const x=!done&&cur.a.map((q,i)=>q[prog[i]]).find(x=>x?.line);$('ps').textContent=x?'+':'#';$('cmd').placeholder=x?'type a line of '+x.file:'type the command'}
@@ -436,7 +436,8 @@ function run(raw){
  if(s==='skip'){if(inc)return next();if(!done&&!again)record(false);return next()}
  if(s==='retry'&&(!inc||done))return retry();
  if(done&&inc)return say('This one is finished. Press Next, or Retry.','dim');
- if(done){again=true;done=false;miss=0;help=true;prog=cur.a.map(()=>0);$('run').textContent='Run';$('bans').textContent='Answer'}
+ if(done&&typeof looks!=='undefined'&&looks(s)){lookOn(cur,s).forEach(x=>x.m&&say(x.m,x.k));return}
+ if(done){if(typeof psReset!=='undefined')psReset();again=true;done=false;miss=0;help=true;prog=cur.a.map(()=>0);$('run').textContent='Run';$('bans').textContent='Answer'}
  if(inc)return runInc(s);
  const r=mark(cur,prog,s);
  r.forEach(x=>x.m&&say(x.m,x.k));
