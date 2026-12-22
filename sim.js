@@ -42,7 +42,7 @@ class Sim {
     this.exports = []; this.autofs = null; this.mounts = [];
     BASEPK.forEach(p => this.addPkg(p)); for (const u of ['chronyd', 'firewalld', 'sshd', 'crond', 'rsyslog', 'NetworkManager', 'tuned']) if (this.units[u]) this.units[u].enabled = true;
     lab.setup?.(this); for (const [p, n] of this.root) { if (!n.z) n.z = this.defLabel(p); n.t ||= Date.now() - 864e5 * 3 }
-    this.bootUp();
+    this.bootUp(); lab.after?.(this);
   }
   // ---- boot
   bootUp() {
@@ -193,7 +193,7 @@ class Sim {
   }
   call(w, io) {
     let [n, ...a] = w; if (n === 'yum') n = 'dnf'; const f = Object.hasOwn(CMD, n.replace(/^\/(usr\/)?(local\/)?s?bin\//, '')) && CMD[n.replace(/^\/(usr\/)?(local\/)?s?bin\//, '')];
-    const need = { exportfs: 'nfs-utils', showmount: 'nfs-utils', automount: 'autofs', httpd: 'httpd', apachectl: 'httpd', tree: 'tree', semanage: 'policycoreutils-python-utils', podman: 'podman' }[n];
+    const need = { exportfs: 'nfs-utils', showmount: 'nfs-utils', automount: 'autofs', httpd: 'httpd', apachectl: 'httpd', tree: 'tree', stratis: 'stratis-cli', semanage: 'policycoreutils-python-utils', podman: 'podman' }[n];
     if (n[0] !== '/' && !n.includes('/') && (!f || (need && !this.pkgs.has(need)))) { if (/^(for|while|until|if|case|function)$/.test(n)) { io.e('(The simulated shell has no loops or if.)'); return 2 } if (!need && typeof MAN !== 'undefined' && Object.hasOwn(MAN, n)) { io.e(`${n}: this command is not in the simulator yet.`); return 127 } io.e(`bash: ${n}: command not found...`); return 127 }
     if (!f) { const l = this.look(n); if (!l.node) { io.e(`-bash: ${n}: ${enoent}`); return 127 } if (l.node.k === 'd') { io.e(`-bash: ${n}: Is a directory`); return 126 } if (!(l.node.m & 0o111)) { io.e(`-bash: ${n}: Permission denied`); return 126 } for (const x of l.node.c.split('\n')) if (x.trim() && x[0] !== '#') { const t = lex(x); for (const y of [t]) { const s = this.out; this.code = this.pipe(y.filter(z => !['&&', ';', '||', '&'].includes(z.op))) } } return this.code }
     try { return f.call(this, a, io, n) ?? 0 } catch (e) { if (e instanceof Usage) { io.e(e.message); return 2 } throw e }

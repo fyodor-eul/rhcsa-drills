@@ -65,7 +65,7 @@ body.app{overflow:hidden}body.app>main{position:fixed;left:0;right:0;top:0;heigh
 :is(#gp,#pb) pre{margin:0;padding:0 12px 12px;overflow-x:auto;font-size:14px;line-height:1.55}:is(#gp,#pb) pre code{color:var(--ink);overflow-wrap:normal}
 #page i,:is(#gp,#pb) pre i{font-style:normal;color:var(--dim)}
 :is(#gp,#pb) .code{position:relative;background:var(--pane);border-radius:6px;margin:0 0 12px;padding-top:40px}
-:is(#gp,#pb) .copy{position:absolute;top:0;right:0;font-size:14px;min-height:40px;border:0;background:none;color:var(--dim)}
+:is(#gp,#pb) .try{position:absolute;top:0;right:64px;font-size:14px;min-height:40px;border:0;background:none;color:var(--red);font-weight:600}:is(#gp,#pb) .copy{position:absolute;top:0;right:0;font-size:14px;min-height:40px;border:0;background:none;color:var(--dim)}
 :is(#gp,#pb) blockquote{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:6px}:is(#gp,#pb) blockquote p{margin:0}
 :is(#gp,#pb) .tb{overflow-x:auto;margin-bottom:12px}:is(#gp,#pb) table{border-collapse:collapse;font-size:14px}:is(#gp,#pb) td,:is(#gp,#pb) th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 :is(#gp,#pb) a{color:var(--red)}
@@ -99,7 +99,7 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <form id="f"><label for="cmd" id="ps">#</label><span class="wrap"><span class="mir" aria-hidden="true"></span><textarea id="cmd" rows="1" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></textarea></span></form>
 <div class="row" id="keys"></div>
 <div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="bask">Copy</button><button id="run">Run</button></div>
-<details class="note"><summary>How it works</summary>You are root. Most commands are marked, not executed. In Text tools, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, retry, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</details>
+<details class="note"><summary>How it works</summary>You are root. Most commands are marked, not executed. In Text tools, Performance, LVM, and VDO and Stratis, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, retry, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</details>
 </main>
 <nav id="tabs" aria-label="Sections"><button id="bdrill" data-tab="bdrill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5 5-5 5M12 17h8"/></svg><span>Drills</span></button><button id="blearn" data-tab="blearn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span>Learn</span></button><button id="blab" data-tab="blab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg><span>Labs</span></button><button id="binc" data-tab="binc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.01"/></svg><span>Incidents</span></button><button id="bprog" data-tab="bprog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M10 20V6M16 20v-9M22 20H2"/></svg><span>Progress</span></button></nav>
 <div id="kbar" hidden role="toolbar" aria-label="Extra keys"></div>
@@ -120,6 +120,7 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <script src="svc.js"></script>
 <script src="text.js"></script>
 <script src="perf.js"></script>
+<script src="storage3.js"></script>
 <script src="simlabs.js"></script>
 <script src="labs2.js"></script>
 <script src="hw.js"></script>
@@ -313,8 +314,8 @@ function progress(){newSet();
  const row=(c,a)=>`<button class="mb" data-c="${esc(c)}">${esc(c)}<span>${bar(avg(a))} ${String(Math.floor(avg(a)*100)).padStart(3)}%</span></button>`;
  const rest=today()-st.run.rest<7;
  open('Progress',`<p>Today ${bar(q/10)} ${q}/10</p><p>Streak: ${days(n)}. Best: ${days(st.run.best)}.</p><p class="dim">${rest?'Your rest day this week is used.':'You can miss one day a week without losing the streak.'}</p><h3>Mastery</h3>${[...new Set(TASKS.map(t=>t.c))].map(c=>row(c,TASKS.filter(t=>t.c===c))).join('')}${row(ALL,TASKS)}<p class="dim">Each task needs five correct answers on different days, without help. A mistake sets it back to zero. Tap a topic to drill it.</p><h3>Lessons</h3><p>${LESSONS.filter(l=>st.learn[l.id]?.ok).length} of ${LESSONS.length} passed.</p><h3>Labs</h3><p>${LABS.filter(l=>st.labs[l.id]?.n).length} of ${LABS.length-1} done, ${LABS.filter(l=>st.labs[l.id]?.c).length} without help.</p><h3>Incidents</h3><p>${Object.keys(st.inc).length} of ${INCIDENTS.length} solved, ${Object.values(st.inc).filter(x=>x.c).length} clean.</p>`)}
-$('binc').onclick=incList;$('bprog').onclick=progress;$('pclose').onclick=()=>{if(TAB==='blearn')return back();home()};$('bdrill').onclick=home;lit('bdrill');new MutationObserver(()=>{if($('pn').hidden&&$('guide').hidden&&TAB!=='bdrill'&&TAB!=='blearn')lit('bdrill')}).observe($('pn'),{attributes:true,attributeFilter:['hidden']});
-$('pb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.className==='copy')return copyCode(b);if(b.dataset.a)return act(b.dataset.a,b);$('pn').hidden=true;
+$('binc').onclick=incList;$('bprog').onclick=progress;$('pclose').onclick=()=>{TRY=null;if(TAB==='blearn')return back();home()};$('bdrill').onclick=home;lit('bdrill');new MutationObserver(()=>{if($('pn').hidden&&$('guide').hidden&&TAB!=='bdrill'&&TAB!=='blearn')lit('bdrill')}).observe($('pn'),{attributes:true,attributeFilter:['hidden']});
+$('pb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.className==='copy')return copyCode(b);if(b.className==='try')return tryCode(b);if(b.dataset.a)return act(b.dataset.a,b);$('pn').hidden=true;
  if(b.dataset.i){const o=INCIDENTS.filter(i=>!st.inc[i.id]);return incLoad(b.dataset.i==='?'?shuf(o)[0]:INCIDENTS.find(i=>i.id===b.dataset.i))}
  if(b.dataset.lab)return labLoad(LABS.find(l=>l.id===b.dataset.lab));
  if(b.dataset.c){$('topic').value=b.dataset.c;cur=null;next()}};
@@ -337,9 +338,9 @@ function learnList(){
 function series(name){
  const x=GROUPS.flatMap(([,g])=>g).find(y=>y.s===name),S=x.ids.filter(lget),nx=S.map(lget).find(l=>!pct(l).ok);
  open(name,`<p>${bar(passed(S)/S.length)} ${passed(S)} of ${S.length} passed. Go in order: each part builds on the one before.</p>`+(nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="${pct(nx).c||0}">${pct(nx).c?'Continue':'Start'}: ${esc(short(nx.t))}</button>`:'')+S.map((id,i)=>lrow(lget(id),i+1,short(lget(id).t))).join(''))}
-function card(l,n){CURL=l.id;
+function card(l,n){if(TRY&&TRY.id!==l.id)TRY=null;CURL=l.id;TRYL=l;
  const c=l.cards,last=n===c.length-1;st.learn[l.id]={...pct(l),c:n};save();
- open(l.t,`<p class="dim">Card ${n+1} of ${c.length}</p>${md(c[n].split('\n'))}<div class="row"><button data-a="${n?'card':'list'}" data-l="${l.id}" data-n="${n-1}">Back</button>${last?'':`<button data-a="quiz" data-l="${l.id}">Skip to quiz</button>`}<button class="pri" data-a="${last?'quiz':'card'}" data-l="${l.id}" data-n="${n+1}">${last?'Start quiz':'Next'}</button></div>`)}
+ open(l.t,`<p class="dim">Card ${n+1} of ${c.length}</p>${md(c[n].split('\n'))}${(TRYL=null,'')}<div class="row"><button data-a="${n?'card':'list'}" data-l="${l.id}" data-n="${n-1}">Back</button>${last?'':`<button data-a="quiz" data-l="${l.id}">Skip to quiz</button>`}<button class="pri" data-a="${last?'quiz':'card'}" data-l="${l.id}" data-n="${n+1}">${last?'Start quiz':'Next'}</button></div>`)}
 function quiz(l){
  const m=shuf(l.quiz.map(q=>({q}))),t=shuf(l.type.map(id=>({t:TASKS.find(x=>x.id===id)}))),q=[];
  while(m.length||t.length){if(m.length)q.push(m.shift());if(t.length)q.push(t.shift())}
@@ -368,7 +369,7 @@ function result(){
  open(l.t,`<p class="q">${bar(good/n)} ${good} of ${n} right</p><p class="${ok?'ok':'bad'}">${ok?(first?'Lesson passed.':'Passed again.'):'You need '+Math.ceil(n*.8)+' to pass. Read the cards once more and try again.'}</p><p>The commands you typed join your daily reviews from tomorrow, so you do not forget them.</p>${ok&&nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="0">Next lesson: ${esc(nx.t)}</button>`:''}${ok?'':`<button class="go pri" data-a="card" data-l="${l.id}" data-n="0">Read the cards again</button>`}<button class="go" data-a="quiz" data-l="${l.id}">Retake the quiz</button>${LABS.filter(x=>x.d===l.d).map(x=>`<button class="go" data-lab="${x.id}">Lab: ${esc(x.t)}</button>`).join('')}<button class="go" data-c="${esc(l.d)}">Drill ${esc(l.d)}</button><button class="go" data-a="list">All lessons</button>`)}
 function act(a,b){
  const l=b?.dataset.l&&LESSONS.find(x=>x.id===b.dataset.l),n=+b?.dataset.n;
- if(a==='list'){if(l)CURL=l.id;return back()}if(a==='series')return series(b.dataset.s);if(a==='guide'){lit('blearn');return $('bguide').click()}if(a==='card')return card(l,n);if(a==='quiz')return quiz(l);
+ if(a==='list'){TRY=null;if(l)CURL=l.id;return back()}if(a==='series')return series(b.dataset.s);if(a==='guide'){lit('blearn');return $('bguide').click()}if(a==='card')return card(l,n);if(a==='quiz')return quiz(l);
  if(a==='man')return openMan();
  const x=L.q[L.at];
  if(a==='more'){L.at++;return L.at<L.q.length?ask1():result()}
@@ -398,7 +399,7 @@ function md(lines){
   const l=L[i],t=l.trim();
   if(!t){i++;continue}
   if(t.startsWith('```')){const ind=l.length-l.trimStart().length,b=[];i++;while(i<L.length&&!L[i].trim().startsWith('```'))b.push(L[i++].slice(0,ind).trim()?L[i-1]:L[i-1].slice(ind));i++;
-   while(b.length&&!b.at(-1).trim())b.pop();h+=`<div class="code"><button class="copy">Copy</button><pre><code>${b.map(code).join('\n')}</code></pre></div>`;continue}
+   while(b.length&&!b.at(-1).trim())b.pop();h+=`<div class="code">${TRYL?.try&&runnable(b)?'<button class="try">Try</button>':''}<button class="copy">Copy</button><pre><code>${b.map(code).join('\n')}</code></pre></div>`;continue}
   const H=t.match(/^(#{2,5}) (.*)/);if(H){const k=Math.min(H[1].length+1,5);h+=`<h${k}${k===3?` id="s${n++}"`:''}>${inl(H[2].replace(/\*\*/g,''))}</h${k}>`;i++;continue}
   if(t[0]==='|'){const r=[];while(i<L.length&&L[i].trim()[0]==='|')r.push(L[i++].trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));h+='<div class="tb"><table>'+r.filter((_,k)=>k!==1).map((c,k)=>'<tr>'+c.map(x=>k?`<td>${inl(x)}</td>`:`<th>${inl(x)}</th>`).join('')+'</tr>').join('')+'</table></div>';continue}
   if(t[0]==='>'){const r=[];while(i<L.length&&L[i].trim()[0]==='>')r.push(L[i++].trim().slice(1).trim());h+=`<blockquote>${r.filter(Boolean).map(x=>`<p>${inl(x)}</p>`).join('')}</blockquote>`;continue}
@@ -407,6 +408,17 @@ function md(lines){
  }
  return h}
 const heads=a=>{const r=[];let f=false;for(const l of a){if(l.trim().startsWith('```'))f=!f;else if(!f&&/^## /.test(l))r.push({h:l.slice(3).replace(/[*`]/g,''),x:l});if(r.length)r.at(-1).x+='\n'+l;else r.push({h:'',x:l})}return r};
+// Try: a practice server for one lesson, kept while the lesson is open. Nothing on it is graded.
+let TRY=null,TRYL=null;
+const runnable=b=>{const c=b.map(x=>x.trim()).filter(x=>x&&!x.startsWith('#'));return c.length>0&&c.every(x=>Object.hasOwn(CMD,x.split(/\s+/)[0])&&!/<<|\\$/.test(x))};
+function tryCode(b){
+ const l=LESSONS.find(x=>x.id===CURL);if(!l)return;TRY??={id:l.id,st:{}};
+ const chips=b.parentElement.querySelector('code').textContent.split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('#'));
+ const lab={id:'try-'+l.id,t:'Try: '+short(l.t),free:true,sim:true,host:'server1',text:'',setup:S=>{SAMPLE(S);emptyDisks(S)},after:S=>{for(const c of l.ready||[])S.run(c);S.fstabSeen=S.read('/etc/fstab');S.hist=[];S.pending=null;S.journal=[]}};
+ TT=openTerm({lab,esc,hl,half:true,chips,note:'A practice server for this lesson'+(l.ready?', set up for these cards':'')+'. It has two empty disks, /dev/vdb and /dev/vdc'+(l.ready?' (some already in use)':'')+'.\nTap a command below to put it on the line, then press Enter. Nothing here is graded. Reset starts over.',
+  get:()=>TRY?.st||{},put:v=>{if(TRY)Object.assign(TRY.st,v)},
+  man(a,out){a=a.filter(x=>!/^\d$/.test(x));const n=a.join('-').replace(/\.\d$|\(\d\)$/,'');if(!n)return out('What manual page do you want?');Object.hasOwn(MAN,n)?openMan(n):out('No manual entry for '+n)},
+  done:()=>'',close(){TT=null;b.focus({preventScroll:true})}})}
 const copyCode=b=>{const ok=x=>{b.textContent=x;setTimeout(()=>b.textContent='Copy',1500)};navigator.clipboard.writeText(b.nextElementSibling.textContent).then(()=>ok('Copied'),()=>ok('Select it by hand'))};
 const gi=$('gp');let gs=0;
 const top=()=>GUIDE.findIndex(g=>g.drills.includes(cur?.c));

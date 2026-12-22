@@ -86,36 +86,36 @@ mount -a && findmnt /data
 
 The same six steps, every time. The next cards go through them.`,
 `## 1 and 2: disks and a group
-Use a whole disk, or a partition. For a partition, mark it for LVM first:
+Use a whole disk, as in the first card, or a partition. Here the second disk gets one partition, marked for LVM, and a group of its own:
 \`\`\`
-parted /dev/vdb mklabel gpt mkpart data 1MiB 100%
-parted /dev/vdb set 1 lvm on
-pvcreate /dev/vdb1
-vgcreate vg_lab /dev/vdb1
+parted /dev/vdc mklabel gpt mkpart data 1MiB 100%
+parted /dev/vdc set 1 lvm on
+pvcreate /dev/vdc1
+vgcreate vg_part /dev/vdc1
 \`\`\`
 \`vgcreate\` can also run \`pvcreate\` for you. Give it more disks to make a bigger group, and \`-s 8M\` for another extent size.`,
 `## 3: the volume
 \`\`\`
 # a size
-lvcreate -n lv_data -L 500M vg_lab
+lvcreate -n lv_a -L 500M vg_part
 # a number of extents
-lvcreate -n lv_data -l 125 vg_lab
+lvcreate -n lv_b -l 125 vg_part
 # all that is left
-lvcreate -n lv_rest -l 100%FREE vg_lab
+lvcreate -n lv_rest -l 100%FREE vg_part
 \`\`\`
 Big **L** takes a size, like 500M or 2G. Small **l** takes extents or a share: \`50%VG\`, \`100%FREE\`.
 
 If the task says "exactly 10 extents", use small l. If it says 500 MiB, use big L.`,
 `## 4 to 6: filesystem and boot
 \`\`\`
-mkfs.xfs /dev/vg_lab/lv_data
-mkdir /data
+mkfs.xfs /dev/vg_part/lv_a
+mkdir /part
 \`\`\`
 The line in \`/etc/fstab\`:
 \`\`\`
-/dev/vg_lab/lv_data  /data  xfs  defaults  0 0
+/dev/vg_part/lv_a  /part  xfs  defaults  0 0
 \`\`\`
-Then \`mount -a\`. No error, and \`findmnt /data\` shows it? Then it will mount at boot too. A mistake in fstab can stop the server from starting, so always test with \`mount -a\` before you reboot.`],
+Then \`mount -a\`. No error, and \`findmnt /part\` shows it? Then it will mount at boot too. A mistake in fstab can stop the server from starting, so always test with \`mount -a\` before you reboot.`],
  quiz: [['What comes right after pvcreate?', ['vgcreate', 'lvcreate', 'mkfs.xfs'], 'First the group, then volumes in it.'],
   ['Which one makes a volume of exactly 10 extents?', ['lvcreate -n lv1 -l 10 vg_lab', 'lvcreate -n lv1 -L 10 vg_lab', 'lvcreate -n lv1 -L 10M vg_lab'], 'Small l counts extents.'],
   ['You want the volume to use all the space left. Which option?', ['-l 100%FREE', '-L 100%', '-l 100'], '100%FREE is all the free extents of the group.'],
@@ -172,41 +172,42 @@ By hand it is three steps: \`e2fsck -f\`, then \`resize2fs\` to the new size, th
 `## Snapshots
 A snapshot keeps the volume as it was at one moment. It only stores what changes afterwards, so it can be small.
 \`\`\`
-lvcreate -s -L 200M -n backup_snap /dev/vgdata/lvdata
-mount -o ro,nouuid /dev/vgdata/backup_snap /backup
+lvcreate -s -L 200M -n backup_snap /dev/vg_lab/lv_data
+mount -o ro,nouuid /dev/vg_lab/backup_snap /backup
 \`\`\`
 XFS needs \`nouuid\`, because the copy has the same UUID as the original. When the changes fill the 200M, the snapshot **breaks**, so watch Data% in \`lvs\`.
 
-To go back to how it was: \`lvconvert --merge /dev/vgdata/backup_snap\`.`,
+To go back to how it was: \`lvconvert --merge /dev/vg_lab/backup_snap\`.`,
 `## Replace a disk while it runs
-The old disk /dev/sdb1 is failing. Move its data to /dev/sdc1, then take it out:
+The old disk /dev/vdb is failing. Move its data to the new disk /dev/vdc, then take the old one out:
 \`\`\`
-pvcreate /dev/sdc1
-vgextend vgdata /dev/sdc1
-pvmove /dev/sdb1
-vgreduce vgdata /dev/sdb1
-pvremove /dev/sdb1
+pvcreate /dev/vdc
+vgextend vg_lab /dev/vdc
+pvmove /dev/vdb
+vgreduce vg_lab /dev/vdb
+pvremove /dev/vdb
 \`\`\`
 \`pvmove\` takes all data off the old disk, \`vgreduce\` takes it out of the group, and \`pvremove\` makes it a plain disk again. \`pvmove\` needs enough free space on the other disks of the group. The volumes stay mounted the whole time.`,
 `## Rename and inspect
 \`\`\`
-vgrename vg_general vg_specific
-lvrename vg_specific/lv_archives lv_chives
+vgrename vg_lab vg_store
+lvrename vg_store/lv_data lv_files
 lvs -o +devices
 \`\`\`
 After a rename, also change the name in \`/etc/fstab\`, or the next boot will not find the volume.`,
 `## Take it all down
-Unmount it and remove its line from /etc/fstab. Then go in the reverse order of building it:
+Unmount everything and remove the line from /etc/fstab. Then go in the reverse order of building it:
 \`\`\`
-umount /data
-lvremove vg_lab/lv_data
-vgremove vg_lab
-pvremove /dev/vdb
+umount /backup /data
+lvremove vg_store/backup_snap
+lvremove vg_store/lv_files
+vgremove vg_store
+pvremove /dev/vdc
 \`\`\`
 LVM refuses to remove a group that still holds volumes, and a PV that is still in a group.`],
  quiz: [['A 200M snapshot gets more than 200M of changes. What happens?', ['The snapshot breaks', 'It grows by itself', 'The original volume stops'], 'Make it big enough, or grow it with lvextend.'],
   ['Why does an XFS snapshot need -o nouuid?', ['It has the same UUID as the original', 'Snapshots have no UUID', 'XFS needs it for read-only'], 'XFS refuses to mount two filesystems with the same UUID.'],
-  ['You want the data off /dev/sdb1. Which command moves it?', ['pvmove /dev/sdb1', 'vgreduce vgdata /dev/sdb1', 'pvremove /dev/sdb1'], 'vgreduce only works on an empty PV.'],
+  ['You want the data off /dev/vdb. Which command moves it?', ['pvmove /dev/vdb', 'vgreduce vg_lab /dev/vdb', 'pvremove /dev/vdb'], 'vgreduce only works on an empty PV.'],
   ['What is the right order to tear down LVM?', ['lvremove, vgremove, pvremove', 'pvremove, vgremove, lvremove', 'vgremove, lvremove, pvremove'], 'The reverse of building it.'],
   ['You renamed a volume group. What else must change?', ['The device names in /etc/fstab', 'Nothing', 'The UUID of the disk'], 'The path /dev/OLDNAME/... does not exist any more.']], type: ['l13', 'l14', 'l30', 'l15', 'l5', 'l18', 'l19', 'l20'] },
 { id: 'lvm5', t: 'LVM 5: Thin provisioning', d: L, cards: [
@@ -330,10 +331,10 @@ mount /dev/stratis/pool1/fs1-snap /mnt
 \`\`\`
 A Stratis snapshot is a full filesystem of its own, with its own UUID. Deleting the original does not delete the snapshot, so you can keep it as a copy from that moment.`,
 `## Clean up
-Unmount it and remove its line from /etc/fstab first.
+Unmount both and remove the line from /etc/fstab first.
 \`\`\`
-umount /fs1
-stratis filesystem destroy pool1 fs1
+umount /mnt /fs1
+stratis filesystem destroy pool1 fs1 fs1-snap
 stratis pool destroy pool1
 \`\`\`
 A pool with filesystems in it cannot be destroyed. As with LVM: first what is inside, then the pool.`],
@@ -343,4 +344,28 @@ A pool with filesystems in it cannot be destroyed. As with LVM: first what is in
   ['stratis pool destroy says no. Why?', ['It still holds filesystems', 'stratisd is running', 'The disk is mounted read-only'], 'Destroy the filesystems first.']], type: ['d16', 'd9', 'd19', 'd11', 'd12'] }];
 LESSONS.splice(sv('lvm'), 1, ...lvm);
 const i = sv('strat'); LESSONS.splice(i, 1, ...st);
+// What the practice server of a lesson already has, so its cards can be tried in order.
+const fsOn = (t, size) => ['pvcreate /dev/vdb', 'vgcreate vg_lab /dev/vdb', `lvcreate -n lv_data -L ${size} vg_lab`, `mkfs.${t} /dev/vg_lab/lv_data`, 'mkdir /data /backup', `echo '/dev/vg_lab/lv_data /data ${t} defaults 0 0' >> /etc/fstab`, 'mount -a', 'cp /etc/hosts /etc/fstab /data/'];
+const READY = { lvm3: fsOn('ext4', '3G'), lvm4: fsOn('xfs', '1G'), lvm5: ['pvcreate /dev/vdb', 'vgcreate vg_general1 /dev/vdb'], vdo: ['pvcreate /dev/vdb /dev/vdc', 'vgcreate vdo_vg /dev/vdb /dev/vdc'],
+  strat2: ['dnf install -y stratisd stratis-cli', 'systemctl enable --now stratisd', 'stratis pool create pool1 /dev/vdb', 'stratis filesystem create pool1 fs1', 'mkdir /fs1', "echo '/dev/stratis/pool1/fs1 /fs1 xfs defaults,x-systemd.requires=stratisd.service 0 0' >> /etc/fstab", 'mount -a', 'cp /etc/hosts /fs1/'] };
+for (const l of LESSONS) if (READY[l.id]) l.ready = READY[l.id];
+}
+// These drills run on a practice server with empty disks and are marked by their result.
+{
+const vg = (n, d = '/dev/vdb') => ['pvcreate ' + d, `vgcreate ${n} ${d}`], fsLv = (v, l, size, t, dir) => [`lvcreate -n ${l} -L ${size} ${v}`, `mkfs.${t} /dev/${v}/${l}`, ...(dir ? [`mkdir -p ${dir}`, `mount /dev/${v}/${l} ${dir}`] : [])];
+const part = d => [`parted -s ${d} mklabel gpt mkpart p1 1MiB 100%`, `parted ${d} set 1 lvm on`];
+const strat = (more = []) => ['dnf install -y stratisd stratis-cli', 'systemctl enable --now stratisd', ...more];
+const vdo = v => [...vg(v), `lvcreate --type vdo -n vdo_lv -L 10G -V 50G ${v}`];
+const SD = ['sd', 4], RUN = {
+  l2: { pre: vg('vg_lab') }, l3: { pre: vg('vg_lab') }, l4: { disks: SD, pre: [...part('/dev/sdb'), 'vgcreate TestVG /dev/sdc'] }, l5: { disks: SD, pre: [...part('/dev/sdb'), 'vgcreate TestVG /dev/sdc /dev/sdb1'] }, l6: { disks: SD },
+  l7: { pre: vg('my-vg') }, l8: { pre: [...vg('myvg'), ...fsLv('myvg', 'mylv1', '2G', 'xfs', '/data')] }, l9: { pre: [...vg('myvg'), ...fsLv('myvg', 'mylv1', '2G', 'xfs', '/data'), 'lvextend -L +1G /dev/myvg/mylv1'] }, l10: { pre: [...vg('myvg'), ...fsLv('myvg', 'mylv1', '2G', 'ext4', '/data'), 'lvextend -L +1G /dev/myvg/mylv1'] },
+  l12: { pre: [...vg('myvg'), ...fsLv('myvg', 'mylv1', '4G', 'ext4')] }, l13: { pre: [...vg('vgdata'), ...fsLv('vgdata', 'lvdata', '1G', 'xfs', '/data')] }, l14: { pre: [...vg('vgdata'), ...fsLv('vgdata', 'lvdata', '1G', 'xfs', '/data'), 'lvcreate -s -L 200M -n backup_snap /dev/vgdata/lvdata'] },
+  l15: { disks: SD, pre: [...part('/dev/sdb'), ...part('/dev/sdc'), 'vgcreate vgdata /dev/sdb1 /dev/sdc1', 'lvcreate -n lvdata -L 1G vgdata'] }, l17: { pre: [...vg('vg_lab'), 'lvcreate -n lv_data -L 1G vg_lab'] }, l18: { pre: vg('vg_general') }, l19: { pre: [...vg('vg_specific'), 'lvcreate -n lv_archives -L 100M vg_specific'] },
+  l21: { pre: vg('vg_general1') }, l22: { pre: [...vg('vg_general1'), 'lvcreate -L 2G --thinpool ThinPool vg_general1'] }, l23: { pre: [...vg('vg_lab'), 'lvcreate -n lv_data -L 1G vg_lab'] }, l24: { pre: vg('vg_lab') }, l25: { pre: ['parted -s /dev/vdb mklabel gpt mkpart p1 1MiB 100%'] },
+  l26: { pre: vg('vg_lab') }, l27: { pre: [...vg('vg_lab'), 'lvcreate -n lv_data -L 1G vg_lab'] }, l28: { pre: [...vg('vg_lab'), 'lvcreate -n lv_data -L 1G vg_lab'] }, l29: { pre: [...vg('vg_lab'), ...fsLv('vg_lab', 'lv_data', '1G', 'xfs', '/data')] }, l30: { pre: [...vg('vgdata'), ...fsLv('vgdata', 'lvdata', '1G', 'xfs'), 'lvcreate -s -L 200M -n backup_snap /dev/vgdata/lvdata'] },
+  d1: { pre: vg('vdo_vg') }, d2: { pre: vdo('vdo_vg') }, d3: { pre: vdo('vdo_vg') }, d4: { pre: vdo('vdo_vg') }, d5: { pre: [...vdo('vdo_vg'), 'mkfs.xfs -K /dev/vdo_vg/vdo_lv', 'mkdir /vdo', 'mount /dev/vdo_vg/vdo_lv /vdo'] }, d6: { pre: ['pvcreate /dev/vdb /dev/vdc', 'vgcreate my_vg /dev/vdb /dev/vdc', 'lvcreate --type vdo -n vdo_lv -L 10G -V 50G my_vg'] },
+  d8: { disks: SD, pre: strat() }, d9: { disks: SD, pre: strat(['stratis pool create testpool1 /dev/sdb /dev/sdc']) }, d10: { pre: strat(['stratis pool create testpool1 /dev/vdb']) }, d11: { pre: strat(['stratis pool create testpool1 /dev/vdb', 'stratis filesystem create testpool1 testfs']) },
+  d14: { pre: vg('vdo_vg') }, d15: { pre: vdo('vdo_vg') }, d16: { pre: strat(['stratis pool create testpool1 /dev/vdb', 'stratis filesystem create testpool1 testfs']) }, d17: { pre: strat(['stratis pool create testpool1 /dev/vdb', 'stratis filesystem create testpool1 testfs', 'stratis filesystem create testpool1 logs']) }, d18: { pre: strat(['stratis pool create testpool1 /dev/vdb', 'stratis filesystem create testpool1 testfs']) }, d19: { pre: strat(['stratis pool create testpool1 /dev/vdb /dev/vdc']) } };
+for (const t of TASKS) if (RUN[t.id]) Object.assign(t, { run: true, disks: RUN[t.id].disks || ['vd', 2], pre: RUN[t.id].pre || [] });
+for (const l of LESSONS) if (['fs', 'lvm2', 'lvm3', 'lvm4', 'lvm5', 'vdo', 'strat', 'strat2', 'net', 'svc', 'text', 'time'].includes(l.id)) l.try = true;
 }
