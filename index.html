@@ -69,7 +69,7 @@ body.app{overflow:hidden}body.app>main{position:fixed;left:0;right:0;top:0;heigh
 :is(#gp,#pb) blockquote{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:6px}:is(#gp,#pb) blockquote p{margin:0}
 :is(#gp,#pb) .tb{overflow-x:auto;margin-bottom:12px}:is(#gp,#pb) table{border-collapse:collapse;font-size:14px}:is(#gp,#pb) td,:is(#gp,#pb) th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 :is(#gp,#pb) a{color:var(--red)}
-.li{display:block;width:100%;text-align:left;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0}.li span{display:block;color:var(--dim);font-size:14px}
+.sec{display:flex;justify-content:space-between;margin:22px 0 2px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}.sec span{color:var(--dim);font-weight:400;letter-spacing:0;text-transform:none}.li{display:block;width:100%;text-align:left;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0}.li span{display:block;color:var(--dim);font-size:14px}
 #gp .seg{display:flex;gap:6px;margin-bottom:8px}#gp .seg button{flex:1}#gp .seg [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
 #pt{flex:1;font-size:22px;margin:0;align-self:center}
 .mb{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:6px 0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-size:14px}.mb span{white-space:pre;color:var(--ok)}
@@ -313,7 +313,7 @@ function progress(){newSet();
  const row=(c,a)=>`<button class="mb" data-c="${esc(c)}">${esc(c)}<span>${bar(avg(a))} ${String(Math.floor(avg(a)*100)).padStart(3)}%</span></button>`;
  const rest=today()-st.run.rest<7;
  open('Progress',`<p>Today ${bar(q/10)} ${q}/10</p><p>Streak: ${days(n)}. Best: ${days(st.run.best)}.</p><p class="dim">${rest?'Your rest day this week is used.':'You can miss one day a week without losing the streak.'}</p><h3>Mastery</h3>${[...new Set(TASKS.map(t=>t.c))].map(c=>row(c,TASKS.filter(t=>t.c===c))).join('')}${row(ALL,TASKS)}<p class="dim">Each task needs five correct answers on different days, without help. A mistake sets it back to zero. Tap a topic to drill it.</p><h3>Lessons</h3><p>${LESSONS.filter(l=>st.learn[l.id]?.ok).length} of ${LESSONS.length} passed.</p><h3>Labs</h3><p>${LABS.filter(l=>st.labs[l.id]?.n).length} of ${LABS.length-1} done, ${LABS.filter(l=>st.labs[l.id]?.c).length} without help.</p><h3>Incidents</h3><p>${Object.keys(st.inc).length} of ${INCIDENTS.length} solved, ${Object.values(st.inc).filter(x=>x.c).length} clean.</p>`)}
-$('binc').onclick=incList;$('bprog').onclick=progress;$('pclose').onclick=()=>{if(TAB==='blearn')return learnList();home()};$('bdrill').onclick=home;lit('bdrill');new MutationObserver(()=>{if($('pn').hidden&&$('guide').hidden&&TAB!=='bdrill'&&TAB!=='blearn')lit('bdrill')}).observe($('pn'),{attributes:true,attributeFilter:['hidden']});
+$('binc').onclick=incList;$('bprog').onclick=progress;$('pclose').onclick=()=>{if(TAB==='blearn')return back();home()};$('bdrill').onclick=home;lit('bdrill');new MutationObserver(()=>{if($('pn').hidden&&$('guide').hidden&&TAB!=='bdrill'&&TAB!=='blearn')lit('bdrill')}).observe($('pn'),{attributes:true,attributeFilter:['hidden']});
 $('pb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.className==='copy')return copyCode(b);if(b.dataset.a)return act(b.dataset.a,b);$('pn').hidden=true;
  if(b.dataset.i){const o=INCIDENTS.filter(i=>!st.inc[i.id]);return incLoad(b.dataset.i==='?'?shuf(o)[0]:INCIDENTS.find(i=>i.id===b.dataset.i))}
  if(b.dataset.lab)return labLoad(LABS.find(l=>l.id===b.dataset.lab));
@@ -322,11 +322,22 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!TT)home()});
 // ---------- Learn: cards, then a quiz
 let L=null;
 const pct=l=>st.learn[l.id]||{};
+// Lessons in sections. A series, such as LVM, is one row that opens its parts.
+const GROUPS=[['Files and text',['files','text','archive']],['Users and security',['users','perm','selinux']],['System',['svc','proc','sched','logs','soft','time','perf']],['Storage',['fs',{s:'LVM',ids:['lvm','lvm2','lvm3','lvm4','lvm5']},'swap','vdo',{s:'Stratis',ids:['strat','strat2']}]],['Network',['net','fw','ssh','nfs']],['Containers',['cont']]];
+const lget=id=>LESSONS.find(l=>l.id===id),ids=g=>g.flatMap(x=>typeof x==='string'?[x]:x.ids).filter(lget);
+const groups=()=>{const used=new Set(GROUPS.flatMap(([,g])=>ids(g))),rest=LESSONS.filter(l=>!used.has(l.id)).map(l=>l.id);return rest.length?[...GROUPS,['More',rest]]:GROUPS};
+let CURL=null;const serOf=id=>GROUPS.flatMap(([,g])=>g).find(y=>y.ids?.includes(id));const back=()=>{const x=CURL&&serOf(CURL);CURL=null;return x?series(x.s):learnList()};
+const short=t=>t.replace(/^(LVM|Stratis) \d+: /,'').replace(/^./,c=>c.toUpperCase());
+const passed=L=>L.filter(id=>pct(lget(id)).ok).length;
+const lrow=(l,k,t)=>`<button class="li" data-a="card" data-l="${l.id}" data-n="0">${k}. ${esc(t)}<span${pct(l).ok?' class="ok"':''}>${pct(l).s!==undefined?'Best '+pct(l).s+'/'+(l.quiz.length+l.type.length)+(pct(l).ok?', passed':', not passed yet'):'New'}</span></button>`;
 function learnList(){
- const nx=LESSONS.find(l=>!pct(l).ok),n=LESSONS.filter(l=>pct(l).ok).length;L=null;
- open('Learn',`<p>${bar(n/LESSONS.length)} ${n} of ${LESSONS.length} passed. Read a few short cards, then take a short quiz.</p><button class="go" data-a="guide">Guide: notes and real scenarios</button>`+(nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="${pct(nx).c||0}">${pct(nx).c?'Continue':'Start'}: ${esc(nx.t)}</button>`:'<p class="ok">You passed every lesson. Retake a quiz any time.</p>')
- +LESSONS.map((l,i)=>`<button class="li" data-a="card" data-l="${l.id}" data-n="0">${i+1}. ${esc(l.t)}<span${pct(l).ok?' class="ok"':''}>${pct(l).s!==undefined?'Best '+pct(l).s+'/'+(l.quiz.length+l.type.length)+(pct(l).ok?', passed':', not passed yet'):'New'}</span></button>`).join(''))}
-function card(l,n){
+ const G=groups(),order=G.flatMap(([,g])=>ids(g)),nx=order.map(lget).find(l=>!pct(l).ok),n=passed(order);L=null;
+ open('Learn',`<p>${bar(n/order.length)} ${n} of ${order.length} passed. Read a few short cards, then take a short quiz.</p><button class="go" data-a="guide">Guide: notes and real scenarios</button>`+(nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="${pct(nx).c||0}">${pct(nx).c?'Continue':'Start'}: ${esc(nx.t)}</button>`:'<p class="ok">You passed every lesson. Retake a quiz any time.</p>')
+ +G.map(([name,g])=>{const I=ids(g);let k=0;return `<h3 class="sec">${esc(name)}<span>${passed(I)} of ${I.length}</span></h3>`+g.map(x=>{if(typeof x==='string'){const l=lget(x);return l?lrow(l,++k,l.t):''}const S=x.ids.filter(lget),p=passed(S);return `<button class="li" data-a="series" data-s="${esc(x.s)}">${++k}. ${esc(x.s)}<span${p===S.length?' class="ok"':''}>${S.length} lessons, ${p} of ${S.length} passed</span></button>`}).join('')}).join(''))}
+function series(name){
+ const x=GROUPS.flatMap(([,g])=>g).find(y=>y.s===name),S=x.ids.filter(lget),nx=S.map(lget).find(l=>!pct(l).ok);
+ open(name,`<p>${bar(passed(S)/S.length)} ${passed(S)} of ${S.length} passed. Go in order: each part builds on the one before.</p>`+(nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="${pct(nx).c||0}">${pct(nx).c?'Continue':'Start'}: ${esc(short(nx.t))}</button>`:'')+S.map((id,i)=>lrow(lget(id),i+1,short(lget(id).t))).join(''))}
+function card(l,n){CURL=l.id;
  const c=l.cards,last=n===c.length-1;st.learn[l.id]={...pct(l),c:n};save();
  open(l.t,`<p class="dim">Card ${n+1} of ${c.length}</p>${md(c[n].split('\n'))}<div class="row"><button data-a="${n?'card':'list'}" data-l="${l.id}" data-n="${n-1}">Back</button>${last?'':`<button data-a="quiz" data-l="${l.id}">Skip to quiz</button>`}<button class="pri" data-a="${last?'quiz':'card'}" data-l="${l.id}" data-n="${n+1}">${last?'Start quiz':'Next'}</button></div>`)}
 function quiz(l){
@@ -357,7 +368,7 @@ function result(){
  open(l.t,`<p class="q">${bar(good/n)} ${good} of ${n} right</p><p class="${ok?'ok':'bad'}">${ok?(first?'Lesson passed.':'Passed again.'):'You need '+Math.ceil(n*.8)+' to pass. Read the cards once more and try again.'}</p><p>The commands you typed join your daily reviews from tomorrow, so you do not forget them.</p>${ok&&nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="0">Next lesson: ${esc(nx.t)}</button>`:''}${ok?'':`<button class="go pri" data-a="card" data-l="${l.id}" data-n="0">Read the cards again</button>`}<button class="go" data-a="quiz" data-l="${l.id}">Retake the quiz</button>${LABS.filter(x=>x.d===l.d).map(x=>`<button class="go" data-lab="${x.id}">Lab: ${esc(x.t)}</button>`).join('')}<button class="go" data-c="${esc(l.d)}">Drill ${esc(l.d)}</button><button class="go" data-a="list">All lessons</button>`)}
 function act(a,b){
  const l=b?.dataset.l&&LESSONS.find(x=>x.id===b.dataset.l),n=+b?.dataset.n;
- if(a==='list')return learnList();if(a==='guide'){lit('blearn');return $('bguide').click()}if(a==='card')return card(l,n);if(a==='quiz')return quiz(l);
+ if(a==='list'){if(l)CURL=l.id;return back()}if(a==='series')return series(b.dataset.s);if(a==='guide'){lit('blearn');return $('bguide').click()}if(a==='card')return card(l,n);if(a==='quiz')return quiz(l);
  if(a==='man')return openMan();
  const x=L.q[L.at];
  if(a==='more'){L.at++;return L.at<L.q.length?ask1():result()}
