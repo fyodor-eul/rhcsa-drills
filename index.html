@@ -37,7 +37,7 @@ main{padding-bottom:calc(var(--tabh) + 24px)}#man,#guide,#pn,#ed{bottom:var(--ta
 #task{font-size:19px;line-height:1.4;font-weight:500;margin:14px 0 12px}
 #log{font-size:15px}#log:empty{display:none}
 #log div{white-space:pre-wrap;overflow-wrap:anywhere}
-.ok{color:var(--ok)}.bad{color:var(--red)}.warn{color:#f2cd7c}.alt{color:var(--dim);white-space:pre-wrap}.dim{color:var(--dim)}
+.ok{color:var(--ok)}.bad{color:var(--red)}.warn{color:#f2cd7c}.alt{color:var(--dim);white-space:pre-wrap}.altc{white-space:pre!important;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;overflow-wrap:normal!important}.ah{color:var(--dim)}.dim{color:var(--dim)}
 form{display:flex;gap:8px;align-items:center;margin:0 0 10px;border-bottom:1px solid var(--line)}
 form label{color:var(--red);font-weight:700}
 
@@ -214,7 +214,7 @@ const SUBC=/^(semanage|nmcli|systemctl|stratis|dnf|yum|podman|hostnamectl|timeda
 const q1=x=>/^[\w@%+=:,./~-]*$/.test(x)&&x?x:"'"+x.replace(/'/g,"'\\''")+"'";
 function others(t,typed){const T=WS(clean(typed||''));if(t.s.includes('\n')&&!t.also)return [];const L=[t.s],C=x=>x.map(c=>c.cmd).join();if(t.also)L.push(...t.also);else if(!t.run)for(const a of t.a.slice(1)){if(!a.every(plain)||C(a)===C(t.a[0]))continue;const line=a.map(render).join(' && ');if(line.length>110)continue;const p=t.a.map(()=>0);let ok=true;for(const c of a){mark(t,p,render(c))}if(t.a.some((q,i)=>p[i]===q.length))L.push(line)}
  return [...new Set(L)].filter(x=>WS(x)!==T).slice(0,4)}
-function finish(clean){done=true;const was=again,full=!was&&record(clean);$('bans').textContent='Retry';say(cur.w,'dim');if(cur.v)say('Check it with: '+cur.v,'dim');const o=others(cur,LAST);if(o.length)say('Other ways that work:\n'+o.join('\n'),'alt');
+function finish(clean){done=true;const was=again,full=!was&&record(clean);$('bans').textContent='Retry';say(cur.w,'dim');if(cur.v)say('Check it with: '+cur.v,'dim');const o=others(cur,LAST);if(o.length){say('Other ways that work:','alt');for(const x of o){const d=document.createElement('div');d.className='altc';d.innerHTML='<span class="ah">#</span> '+hl(x);$('log').append(d);ev.push('# '+x)}}
  say((was?(clean?'Good, that was from memory. ':''):clean?'Back in '+days(st.p[cur.id].d-today())+'. ':'This one comes back tomorrow. ')+'Press Next for another, or Retry to do it again.','dim');$('run').textContent='Next';
  if(full){say(`Today ${bar(1)} 10/10. Set complete.`,'ok full');say(`Streak: ${days(st.run.n)}. Best: ${days(st.run.best)}. See you tomorrow.`,'ok')}}
 function answer(){if(done)return retry();LAST='';if(inc){const g=nextGoal(inc,S)[1];help=true;keep();say(inc.req?labGoalText(g):goalText(g),'cmd');say(g.path?'Open the file and write it to go on.':'Type it to go on.','dim');return}
