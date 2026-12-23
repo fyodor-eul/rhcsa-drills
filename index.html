@@ -37,7 +37,7 @@ main{padding-bottom:calc(var(--tabh) + 24px)}#man,#guide,#pn,#ed{bottom:var(--ta
 #task{font-size:19px;line-height:1.4;font-weight:500;margin:14px 0 12px}
 #log{font-size:15px}#log:empty{display:none}
 #log div{white-space:pre-wrap;overflow-wrap:anywhere}
-.ok{color:var(--ok)}.bad{color:var(--red)}.warn{color:#f2cd7c}.dim{color:var(--dim)}
+.ok{color:var(--ok)}.bad{color:var(--red)}.warn{color:#f2cd7c}.alt{color:var(--dim);white-space:pre-wrap}.dim{color:var(--dim)}
 form{display:flex;gap:8px;align-items:center;margin:0 0 10px;border-bottom:1px solid var(--line)}
 form label{color:var(--red);font-weight:700}
 
@@ -206,10 +206,18 @@ function record(clean){const o=st.p[cur.id]||{b:0,d:0},ok=due(cur),b=!clean?0:ok
  if(st.day.d!==today())st.day={d:today(),n:0};st.day.n++;
  newSet();const was=left().length;if(left().includes(cur.id))st.set.done.push(cur.id);
  save();if(was&&!left().length)setDone();stat();return was&&!left().length}
-function finish(clean){done=true;const was=again,full=!was&&record(clean);$('bans').textContent='Retry';say(cur.w,'dim');if(cur.v)say('Check it with: '+cur.v,'dim');
+// The answer and the other correct lines, without the one that was typed. Steps of one way are joined with &&.
+let LAST='';
+const WS=x=>x.replace(/\s+/g,' ').trim();
+const plain=c=>[...Object.values(c.o||{}),...(c.a||[]),...Object.values(c.r||{})].every(v=>v===true||typeof v==='string'&&!/^(\||&&|;|\|\|)$/.test(v));
+const SUBC=/^(semanage|nmcli|systemctl|stratis|dnf|yum|podman|hostnamectl|timedatectl|localectl|tuned-adm|subscription-manager|git)$/,render=c=>SUBC.test(c.cmd)&&c.a?.length?render({...c,cmd:c.cmd+' '+q1(c.a[0]),a:c.a.slice(1)}):[c.cmd,...Object.entries(c.o||{}).map(([k,v])=>(k.length>1?'--'+k:'-'+k)+(v===true?'':(k.length>1?'=':' ')+q1(String(v)))),...(c.a||[]).map(q1),...Object.entries(c.r||{}).map(([k,v])=>k+' '+v)].join(' ');
+const q1=x=>/^[\w@%+=:,./~-]*$/.test(x)&&x?x:"'"+x.replace(/'/g,"'\\''")+"'";
+function others(t,typed){const T=WS(clean(typed||''));if(t.s.includes('\n')&&!t.also)return [];const L=[t.s],C=x=>x.map(c=>c.cmd).join();if(t.also)L.push(...t.also);else if(!t.run)for(const a of t.a.slice(1)){if(!a.every(plain)||C(a)===C(t.a[0]))continue;const line=a.map(render).join(' && ');if(line.length>110)continue;const p=t.a.map(()=>0);let ok=true;for(const c of a){mark(t,p,render(c))}if(t.a.some((q,i)=>p[i]===q.length))L.push(line)}
+ return [...new Set(L)].filter(x=>WS(x)!==T).slice(0,4)}
+function finish(clean){done=true;const was=again,full=!was&&record(clean);$('bans').textContent='Retry';say(cur.w,'dim');if(cur.v)say('Check it with: '+cur.v,'dim');const o=others(cur,LAST);if(o.length)say('Other ways that work:\n'+o.join('\n'),'alt');
  say((was?(clean?'Good, that was from memory. ':''):clean?'Back in '+days(st.p[cur.id].d-today())+'. ':'This one comes back tomorrow. ')+'Press Next for another, or Retry to do it again.','dim');$('run').textContent='Next';
  if(full){say(`Today ${bar(1)} 10/10. Set complete.`,'ok full');say(`Streak: ${days(st.run.n)}. Best: ${days(st.run.best)}. See you tomorrow.`,'ok')}}
-function answer(){if(done)return retry();if(inc){const g=nextGoal(inc,S)[1];help=true;keep();say(inc.req?labGoalText(g):goalText(g),'cmd');say(g.path?'Open the file and write it to go on.':'Type it to go on.','dim');return}
+function answer(){if(done)return retry();LAST='';if(inc){const g=nextGoal(inc,S)[1];help=true;keep();say(inc.req?labGoalText(g):goalText(g),'cmd');say(g.path?'Open the file and write it to go on.':'Type it to go on.','dim');return}
  say(cur.s,'cmd');finish(false)}
 function hint(){if(done)return;help=true;hints++;if(inc){const k=nextGoal(inc,S),g=k[1],f=S.hk===k[0];S.hk=k[0];say(f?'Look at: man '+(g.man||(Object.hasOwn(MAN,g.s.split(' ')[0])?g.s.split(' ')[0]:inc.gm||'systemctl')):g.h,'dim');return}
  const n=[...new Set(cur.s.split('\n').map(l=>l.split(' ')[0]))];
@@ -463,7 +471,7 @@ function run(raw){
  if(done&&typeof looks!=='undefined'&&looks(s)){lookOn(cur,s).forEach(x=>x.m&&say(x.m,x.k));return}
  if(done){if(typeof psReset!=='undefined')psReset();again=true;done=false;miss=0;help=true;prog=cur.a.map(()=>0);$('run').textContent='Run';$('bans').textContent='Answer'}
  if(inc)return runInc(s);
- const r=mark(cur,prog,s);
+ LAST=s;const r=mark(cur,prog,s);
  r.forEach(x=>x.m&&say(x.m,x.k));
  if(!r.look&&r.some(x=>/bad|warn/.test(x.k)))miss++;
  ps();
