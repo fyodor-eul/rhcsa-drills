@@ -121,6 +121,7 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <script src="text.js"></script>
 <script src="perf.js"></script>
 <script src="storage3.js"></script>
+<script src="ssh2.js"></script>
 <script src="simlabs.js"></script>
 <script src="labs2.js"></script>
 <script src="hw.js"></script>
@@ -129,6 +130,7 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <script src="lessons.js"></script>
 <script src="drills2.js"></script>
 <script src="storage2.js"></script>
+<script src="sshlearn.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='rhcsa-drills-v1',DAYS=[1,2,4,8,16,30];
@@ -332,11 +334,11 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!TT)home()});
 let L=null;
 const pct=l=>st.learn[l.id]||{};
 // Lessons in sections. A series, such as LVM, is one row that opens its parts.
-const GROUPS=[['Files and text',['files','text','archive']],['Users and security',['users','perm','selinux']],['System',['svc','proc','sched','logs','soft','time','perf']],['Storage',['fs',{s:'LVM',ids:['lvm','lvm2','lvm3','lvm4','lvm5']},'swap','vdo',{s:'Stratis',ids:['strat','strat2']}]],['Network',['net','fw','ssh','nfs']],['Containers',['cont']]];
+const GROUPS=[['Files and text',['files','text','archive']],['Users and security',['users','perm','selinux']],['System',['svc','proc','sched','logs','soft','time','perf']],['Storage',['fs',{s:'LVM',ids:['lvm','lvm2','lvm3','lvm4','lvm5']},'swap','vdo',{s:'Stratis',ids:['strat','strat2']}]],['Network',['net','fw',{s:'SSH',ids:['ssh','ssh2','ssh3']},'nfs']],['Containers',['cont']]];
 const lget=id=>LESSONS.find(l=>l.id===id),ids=g=>g.flatMap(x=>typeof x==='string'?[x]:x.ids).filter(lget);
 const groups=()=>{const used=new Set(GROUPS.flatMap(([,g])=>ids(g))),rest=LESSONS.filter(l=>!used.has(l.id)).map(l=>l.id);return rest.length?[...GROUPS,['More',rest]]:GROUPS};
 let CURL=null;const serOf=id=>GROUPS.flatMap(([,g])=>g).find(y=>y.ids?.includes(id));const back=()=>{const x=CURL&&serOf(CURL);CURL=null;return x?series(x.s):learnList()};
-const short=t=>t.replace(/^(LVM|Stratis) \d+: /,'').replace(/^./,c=>c.toUpperCase());
+const short=t=>t.replace(/^(LVM|Stratis|SSH) \d+: /,'').replace(/^./,c=>c.toUpperCase());
 const passed=L=>L.filter(id=>pct(lget(id)).ok).length;
 const lrow=(l,k,t)=>`<button class="li" data-a="card" data-l="${l.id}" data-n="0">${k}. ${esc(t)}<span${pct(l).ok?' class="ok"':''}>${pct(l).s!==undefined?'Best '+pct(l).s+'/'+(l.quiz.length+l.type.length)+(pct(l).ok?', passed':', not passed yet'):'New'}</span></button>`;
 function learnList(){
@@ -423,7 +425,7 @@ function tryCode(b){
  const l=LESSONS.find(x=>x.id===CURL);if(!l)return;TRY??={id:l.id,st:{}};
  const chips=b.parentElement.querySelector('code').textContent.split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('#'));
  const lab={id:'try-'+l.id,t:'Try: '+short(l.t),free:true,sim:true,host:'server1',text:'',setup:S=>{SAMPLE(S);emptyDisks(S)},after:S=>{for(const c of l.ready||[])S.run(c);S.fstabSeen=S.read('/etc/fstab');S.hist=[];S.pending=null;S.journal=[]}};
- TT=openTerm({lab,esc,hl,half:true,chips,note:'A practice server for this lesson'+(l.ready?', set up for these cards':'')+'. It has two empty disks, /dev/vdb and /dev/vdc'+(l.ready?' (some already in use)':'')+'.\nTap a command below to put it on the line, then press Enter. Nothing here is graded. Reset starts over.',
+ TT=openTerm({lab,esc,hl,half:true,chips,note:'A practice server for this lesson'+(l.ready?', set up for these cards':'')+'. '+(l.tryNote||'It has two empty disks, /dev/vdb and /dev/vdc'+(l.ready?' (some already in use)':'')+'.')+'\nTap a command below to put it on the line, then press Enter. Nothing here is graded. Reset starts over.',
   get:()=>TRY?.st||{},put:v=>{if(TRY)Object.assign(TRY.st,v)},
   man(a,out){a=a.filter(x=>!/^\d$/.test(x));const n=a.join('-').replace(/\.\d$|\(\d\)$/,'');if(!n)return out('What manual page do you want?');Object.hasOwn(MAN,n)?openMan(n):out('No manual entry for '+n)},
   done:()=>'',close(){TT=null;b.focus({preventScroll:true})}})}
