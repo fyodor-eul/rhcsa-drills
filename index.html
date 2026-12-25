@@ -31,7 +31,7 @@ h1{font-size:17px;margin:0}
 :root{--tabh:56px}#tabs{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;height:56px;box-sizing:content-box;background:var(--bg);border-top:1px solid var(--line)}#tabs[hidden],body.tt #tabs{display:none}
 #tabs button{flex:1;min-width:0;border:0;border-radius:0;background:none;padding:6px 0 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--dim)}#tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#tabs [aria-current=page]{color:var(--red)}#tabs button,#tabs button:active{background:none;-webkit-tap-highlight-color:transparent}button{-webkit-tap-highlight-color:transparent}
 main{padding-bottom:calc(var(--tabh) + 24px)}#man,#guide,#pn,#ed{bottom:var(--tabh)!important}.note summary{cursor:pointer;color:var(--dim)}.note[open] summary{margin-bottom:6px}
-#topic{flex:0 1 200px;margin-left:auto}.me{flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;background:none;position:relative;color:var(--ink)}.me svg{width:40px;height:40px;transform:rotate(-90deg)}.me circle{fill:none;stroke-width:3}.me .t{stroke:var(--line)}.me .v{stroke:var(--red);stroke-linecap:round}.me b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}#pn .bar h2{flex:1}#pn .bar .me[hidden]{display:none}.card{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink)}.card b{display:block;font-size:17px;margin-bottom:4px}.card span{color:var(--dim);font-size:14px;white-space:pre-line}.card.big{border-color:var(--red)}.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 12px}.seg button{flex:1;border:0;border-radius:0;background:none;color:var(--dim);min-height:40px}.seg [aria-pressed=true]{background:var(--line);color:var(--ink)}.grp{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);padding:12px 0;font-weight:600}.grp span{color:var(--dim);font-weight:400}.grp::before{content:'›';display:inline-block;width:16px;color:var(--dim);transition:transform .15s}.grp[aria-expanded=true]::before{transform:rotate(90deg)}.grp i{flex:1;font-style:normal}.badge{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.badge b{font-weight:600}.badge.no{color:var(--dim)}.badge.no b{font-weight:400}.badge span{display:block;color:var(--dim);font-size:14px}header h1{flex:none}header{flex-wrap:wrap}#task{white-space:pre-line}
+#chip{margin:2px 0 6px}#topic{width:auto;max-width:100%;min-height:32px;padding:2px 28px 2px 12px;border-radius:16px;font-size:14px}header .me{margin-left:auto}@keyframes flash{from{background:#9fd8b440}to{background:transparent}}#f.flash{animation:flash .8s ease-out}.me{flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;background:none;position:relative;color:var(--ink)}.me svg{width:40px;height:40px;transform:rotate(-90deg)}.me circle{fill:none;stroke-width:3}.me .t{stroke:var(--line)}.me .v{stroke:var(--red);stroke-linecap:round}.me b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}#pn .bar h2{flex:1}#pn .bar .me[hidden]{display:none}.card{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink)}.card b{display:block;font-size:17px;margin-bottom:4px}.card span{color:var(--dim);font-size:14px;white-space:pre-line}.card.big{border-color:var(--red)}.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 12px}.seg button{flex:1;border:0;border-radius:0;background:none;color:var(--dim);min-height:40px}.seg [aria-pressed=true]{background:var(--line);color:var(--ink)}.grp{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);padding:12px 0;font-weight:600}.grp span{color:var(--dim);font-weight:400}.grp::before{content:'›';display:inline-block;width:16px;color:var(--dim);transition:transform .15s}.grp[aria-expanded=true]::before{transform:rotate(90deg)}.grp i{flex:1;font-style:normal}.badge{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.badge b{font-weight:600}.badge.no{color:var(--dim)}.badge.no b{font-weight:400}.badge span{display:block;color:var(--dim);font-size:14px}header h1{flex:none}header{flex-wrap:wrap}#task{white-space:pre-line}
 .out{white-space:pre!important;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;overflow-wrap:normal!important;font-size:13px;color:var(--dim)}
 .full{font-weight:700}
 #task{font-size:19px;line-height:1.4;font-weight:500;margin:14px 0 12px}
@@ -92,7 +92,8 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 </style></head><body>
 <main>
 <button id="upd" hidden style="width:100%;margin-bottom:10px;border-color:var(--ok);color:var(--ok)">Update ready, tap to reload</button>
-<header><h1>SysForge</h1><select id="topic" aria-label="Topic"></select><button id="bguide" hidden>Guide</button><button class="me" data-me aria-label="Profile"></button><p id="stat"></p></header>
+<header><h1>SysForge</h1><button id="bguide" hidden>Guide</button><button class="me" data-me aria-label="Profile"></button><p id="stat"></p></header>
+<div id="chip"><select id="topic" aria-label="Topic"></select></div>
 <p id="task" aria-live="polite"></p>
 <ul id="req" hidden></ul>
 <div id="log" role="log"></div>
@@ -133,6 +134,7 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <script src="storage2.js"></script>
 <script src="sshlearn.js"></script>
 <script src="lsoflearn.js"></script>
+<script src="story.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='rhcsa-drills-v1',DAYS=[1,2,4,8,16,30];
@@ -160,7 +162,8 @@ const alive=()=>{const r=st.run,g=today()-r.last;return g<=1||(g===2&&!(today()-
 function setDone(){const r=st.run,d=today();if(r.last===d)return;const n=alive();if(n&&d-r.last===2)r.rest=d-1;r.n=n+1;r.last=d;r.best=Math.max(r.best,r.n);save()}
 const days=n=>n+(n===1?' day':' days');
 const due=t=>!st.p[t.id]||st.p[t.id].d<=today();
-function stat(){ring?.();if(inc?.req){$('stat').textContent='Lab on '+inc.host+' '+bar(S.done.size/Object.keys(inc.goals).length)+' '+S.done.size+'/'+Object.keys(inc.goals).length;return}
+function stat(){stat0();const e=$('stat');if(inc&&!inc.req&&!done&&t0){const b=st.inc[inc.id]?.t;e.textContent+=', '+mmss(Date.now()-t0)+(b?', best '+mmss(b):'')}if(shiftOn()){const h=st.shift;e.textContent=`On call ${h.i+1}/${h.items.length}, ${mmss(Date.now()-h.t0)}. `+e.textContent}}
+function stat0(){ring?.();if(inc?.req){$('stat').textContent='Lab on '+inc.host+' '+bar(S.done.size/Object.keys(inc.goals).length)+' '+S.done.size+'/'+Object.keys(inc.goals).length;return}
  if(inc){$('stat').textContent='Incident on '+inc.host+', '+S.done.size+' of '+Object.keys(inc.goals).length+' steps done';return}
  const q=st.set.done?.length||0,v=$('topic').value;if(v===SET||v===ALL){$('stat').textContent=`Today ${bar(q/10)} ${q}/10, streak ${days(alive())}`;return}
  const p=pool(),n=st.day.d===today()?st.day.n:0;$('stat').textContent=`${n} answered today, ${p.filter(due).length} of ${p.length} to practise`}
@@ -218,7 +221,7 @@ const SUBC=/^(semanage|nmcli|systemctl|stratis|dnf|yum|podman|hostnamectl|timeda
 const q1=x=>/^[\w@%+=:,./~-]*$/.test(x)&&x?x:"'"+x.replace(/'/g,"'\\''")+"'";
 function others(t,typed){const T=WS(clean(typed||''));if(t.s.includes('\n')&&!t.also)return [];const L=[t.s],C=x=>x.map(c=>c.cmd).join();if(t.also)L.push(...t.also);else if(!t.run)for(const a of t.a.slice(1)){if(!a.every(plain)||C(a)===C(t.a[0]))continue;const line=a.map(render).join(' && ');if(line.length>110)continue;const p=t.a.map(()=>0);let ok=true;for(const c of a){mark(t,p,render(c))}if(t.a.some((q,i)=>p[i]===q.length))L.push(line)}
  return [...new Set(L)].filter(x=>WS(x)!==T).slice(0,4)}
-function finish(clean){done=true;const was=again,full=!was&&record(clean);$('bans').textContent='Retry';say(cur.w,'dim');if(cur.v)say('Check it with: '+cur.v,'dim');const o=others(cur,LAST);if(o.length){say('Other ways that work:','alt');for(const x of o){const d=document.createElement('div');d.className='altc';d.innerHTML='<span class="ah">#</span> '+hl(x);$('log').append(d);ev.push('# '+x)}}
+function finish(clean){done=true;if(clean)flash();const was=again,full=!was&&record(clean);$('bans').textContent='Retry';say(cur.w,'dim');if(cur.v)say('Check it with: '+cur.v,'dim');const o=others(cur,LAST);if(o.length){say('Other ways that work:','alt');for(const x of o){const d=document.createElement('div');d.className='altc';d.innerHTML='<span class="ah">#</span> '+hl(x);$('log').append(d);ev.push('# '+x)}}
  say((was?(clean?'Good, that was from memory. ':''):clean?'Back in '+days(st.p[cur.id].d-today())+'. ':'This one comes back tomorrow. ')+'Press Next for another, or Retry to do it again.','dim');$('run').textContent='Next';
  if(full){say(`Today ${bar(1)} 10/10. Set complete.`,'ok full');say(`Streak: ${days(st.run.n)}. Best: ${days(st.run.best)}. See you tomorrow.`,'ok')}}
 function answer(){if(done)return retry();LAST='';if(inc){const g=nextGoal(inc,S)[1];help=true;keep();say(inc.req?labGoalText(g):goalText(g),'cmd');say(g.path?'Open the file and write it to go on.':'Type it to go on.','dim');return}
@@ -262,27 +265,28 @@ async function ask(q){
  say('Copied. Paste it into a Claude chat.','ok');
 }
 // ---------- Incidents
-function incLoad(i){inc=i;S=incStart(i);t0=Date.now();
+function incLoad(i){inc=i;S=incStart(i);t0=Date.now();INCN=0;
  load({id:i.id,c:'Incident',t:i.t+'\n',s:incSolution(i),w:i.w,a:[[]]});$('task').textContent=i.t;
  say(i.text);say('You are root on '+i.host+'. Investigate first: looking around costs nothing. Then fix it and prove it works. Type skip to leave.','dim');$('cmd').focus()}
 function runInc(s){const r=inc.req?labRun(inc,S,s):incRun(inc,S,s);miss=S.bad;r.forEach(x=>say(x.m,x.k));if(inc.req){reqs();keep();if(S.edit&&!S.solved)return edOpen()}stat();ps();
  if(!S.solved)return;
  if(inc.req)return labEnd();
- const clean=!help&&!S.bad,o=st.inc[inc.id]||{};st.inc[inc.id]={n:(o.n||0)+1,c:o.c||clean};save();done=true;
+ const clean=!help&&!S.bad,o=st.inc[inc.id]||{},ms=Date.now()-t0,par=Object.keys(inc.goals).length;st.inc[inc.id]={n:(o.n||0)+1,c:o.c||clean,k:Math.min(o.k||1e9,INCN),t:Math.min(o.t||1e12,ms)};save();done=true;flash();
  const m=Math.max(1,Math.round((Date.now()-t0)/6e4));
  say('Ticket closed in '+m+(m===1?' minute. ':' minutes. ')+(clean?'Solved clean: no hints, no harmful commands.':'Solved'+(help?' with help':'')+(S.bad?(help?' and ':' with ')+S.bad+(S.bad===1?' risky command':' risky commands'):'')+'.'),'ok full');
- say(inc.w,'dim');const g=GUIDE.find(g=>g.drills.includes(inc.d));say('Read more in Guide, '+g.t+'. Practise more in the topic '+inc.d+'.','dim');$('run').textContent='Next';$('bans').textContent='Retry'}
+ say(`Solved in ${INCN} commands. Par: ${par}. Your best: ${st.inc[inc.id].k}.${o.t&&ms<o.t?' A new best time.':''}`,'dim');const rp=REPLIES[inc.id];if(rp)say(`Reply from ${rp[0]} (${CAST[rp[0]]}): ${rp[1]}`,'ok');if(shiftOn())say('Press Next for the next ticket of your shift.','dim');say(inc.w,'dim');const g=GUIDE.find(g=>g.drills.includes(inc.d));say('Read more in Guide, '+g.t+'. Practise more in the topic '+inc.d+'.','dim');$('run').textContent='Next';$('bans').textContent='Retry'}
 // ---------- Labs
 const reqs=()=>{$('req').innerHTML=inc.req.map(([t,k])=>`<li class="${k.every(x=>S.done.has(x))?'ok':''}">${esc(t)}</li>`).join('');$('req').hidden=false};
 // A lab takes a while, so it is saved after every step.
 function keep(){if(!inc?.req||S.solved)return;st.labs[inc.id]={...st.labs[inc.id],s:{done:[...S.done],files:S.files,bad:S.bad,run:S.run,help,ms:Date.now()-t0}};save()}
 let TT=null;
-function simLoad(l){
+function simLoad(l){T1=Date.now();
  const o=st.labs[l.id]||{};delete o.s;st.labs[l.id]=o;inc=null;
  TT=openTerm({lab:l,esc,hl,get:()=>st.labs[l.id]||{},put:v=>{Object.assign(st.labs[l.id]??={},v);save()},
   man(a,out){a=a.filter(x=>!/^\d$/.test(x));if(a[0]==='-k'){openMan();$('find').value=a.slice(1).join(' ');return index($('find').value)}const n=a.join('-').replace(/\.\d$|\(\d\)$/,'');if(!n)return out('What manual page do you want?\nFor example, try \'man man\'.');Object.hasOwn(MAN,n)?openMan(n):out('No manual entry for '+n)},
-  done({help,ms}){const x=st.labs[l.id],m=Math.max(1,Math.round(ms/6e4));x.n=(x.n||0)+1;x.c=x.c||!help;x.b=Math.min(x.b||1e9,m);save();return'All checks passed in '+m+(m===1?' minute':' minutes')+(help?'.':', without hints.')},
-  close(){TT=null;const r=RET;RET=null;if(r==='bhome'){lit('bhome');return homeView()}labList()}})}
+  clock:l.free?null:()=>EXAM?`exam ${EXAM.i+1}/${EXAM.ids.length}, ${mmss(Math.max(0,EXAM.t0+EXAM_MS-Date.now()))} left`:mmss(Date.now()-T1)+(st.labs[l.id]?.b?` / best ${st.labs[l.id].b} min`:''),
+  done({help,ms}){const x=st.labs[l.id],m=Math.max(1,Math.round(ms/6e4)),k=(x.h||[]).length,par=labPar(l),fresh=!x.b||m<x.b;x.n=(x.n||0)+1;x.c=x.c||!help;x.b=Math.min(x.b||1e9,m);x.k=Math.min(x.k||1e9,k);save();if(EXAM)EXAM.res[EXAM.i]={help};return'All checks passed in '+m+(m===1?' minute':' minutes')+(help?'.':', without hints.')+(fresh&&x.n>1?' A new best time.':'')+`\nSolved in ${k} commands${par?`. Par: ${par}`:''}. Your best: ${x.k}.`+(EXAM?`\nExam: lab ${EXAM.i+1} of ${EXAM.ids.length} passed. Tap Exit for the ${EXAM.i+1<EXAM.ids.length?'next lab':'result'}.`:'')},
+  close(){TT=null;if(EXAM)return examNext();const r=RET;RET=null;if(r==='bhome'){lit('bhome');return homeView()}labList()}})}
 function labLoad(l){
  if(l.sim)return simLoad(l);
  inc=l;S=labStart();const o=st.labs[l.id]?.s;
@@ -295,8 +299,8 @@ function labEnd(){
 function labList(){st.ui.pt='labs';practice()}
 function labsBody(){
  const L=LABS.filter(l=>!l.free),ok=L.filter(l=>st.labs[l.id]?.n),by={};L.forEach(l=>(by[l.d]??=[]).push(l));const G=st.ui.lg??={};
- const row=l=>{const o=st.labs[l.id]||{};return`<button class="li" data-lab="${l.id}">${esc(l.t)}<span${o.n?' class="ok"':''}>${l.sim?'Terminal, ':''}${l.sim&&!o.n?(o.h?.length?'in progress':'not done yet'):o.s?'In progress, '+o.s.done.length+' of '+Object.keys(l.goals).length+' steps':o.n?(o.c?(l.d==='Hardware'?'Done cleanly':'Done without help'):(l.d==='Hardware'?'Done, with hints or slips':'Done with help'))+', best '+o.b+' min':Object.keys(l.goals).length+' steps'}</span></button>`};
- return`<p>${bar(ok.length/L.length)} ${ok.length} of ${L.length} done. Each lab is a whole setup on a simulated server: use any way that works, then tap Grade. The free server is on Home.</p>${Object.entries(by).map(([d,a])=>{const n=a.filter(l=>st.labs[l.id]?.n).length,on=!!G[d];return`<button class="grp" data-a="lgrp" data-g="${esc(d)}" aria-expanded="${on}"><i>${esc(d)}</i><span>${n} of ${a.length}</span></button>${on?a.map(row).join(''):''}`}).join('')}`}
+ const row=l=>{const o=st.labs[l.id]||{};return`<button class="li" data-lab="${l.id}">${esc(l.t)}<span${o.n?' class="ok"':''}>${labSize(l)}, ${l.sim?'terminal, ':''}${l.sim&&!o.n?(o.h?.length?'in progress':'not done yet'):o.s?'In progress, '+o.s.done.length+' of '+Object.keys(l.goals).length+' steps':o.n?(o.c?(l.d==='Hardware'?'Done cleanly':'Done without help'):(l.d==='Hardware'?'Done, with hints or slips':'Done with help'))+', best '+o.b+' min':Object.keys(l.goals).length+' steps'}</span></button>`};
+ const ex=st.exam||{};return`<button class="card big" data-a="exam"><b>Mock exam</b><span>3 labs in 30 minutes, graded after a reboot, as in the exam.${ex.tries?`\nTaken ${ex.tries} times, passed ${ex.passes||0}.`:''}</span></button><p>${bar(ok.length/L.length)} ${ok.length} of ${L.length} done. Each lab is a whole setup on a simulated server: use any way that works, then tap Grade. The free server is on Home.</p>${Object.entries(by).map(([d,a])=>{const n=a.filter(l=>st.labs[l.id]?.n).length,on=!!G[d];return`<button class="grp" data-a="lgrp" data-g="${esc(d)}" aria-expanded="${on}"><i>${esc(d)}</i><span>${n} of ${a.length}</span></button>${on?a.map(row).join(''):''}`}).join('')}`}
 // The editor
 const fixDash=t=>t.replace(/[—–]/g,'--').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
 const eg=()=>inc.goals[S.edit.k];
@@ -340,17 +344,46 @@ function ring(){const v=level(),C=2*Math.PI*17;for(const b of document.querySele
 const has=id=>!!st.labs[id]?.n,inc1=id=>!!st.inc[id],m1=id=>(st.p[id]?.b||0)>0;
 const BADGES=[['First command','Answer a drill right.',()=>Object.values(st.p).some(x=>x.b>0)],['Survived a reboot','Pass a lab. Labs are checked again after a reboot.',()=>LABS.some(l=>!l.free&&has(l.id))],['Hands off','Pass a lab without hints.',()=>Object.values(st.labs).some(x=>x.c)],
  ['Found the hidden drop-in','Pass Lock down SSH, or solve Passwords still work.',()=>has('x-sshlock')||inc1('i18')],['Freed a full disk without a restart','Empty a deleted log through /proc, or pass Disk full.',()=>m1('lf17')||has('x-full')],['On call','Solve 5 incidents.',()=>Object.keys(st.inc).length>=5],
- ['Volume manager','Pass all five LVM lessons.',()=>['lvm','lvm2','lvm3','lvm4','lvm5'].every(id=>st.learn[id]?.ok)],['Builder','Pass 10 labs.',()=>LABS.filter(l=>!l.free&&has(l.id)).length>=10],['Week on duty','Keep a 7-day streak.',()=>(st.run.best||0)>=7]];
+ ['Volume manager','Pass all five LVM lessons.',()=>['lvm','lvm2','lvm3','lvm4','lvm5'].every(id=>st.learn[id]?.ok)],['Builder','Pass 10 labs.',()=>LABS.filter(l=>!l.free&&has(l.id)).length>=10],['Week on duty','Keep a 7-day streak.',()=>(st.run.best||0)>=7],['Survived a shift','Finish an on-call shift.',()=>(st.shifts||0)>0],['Clean shift','Finish a shift with no hints, skips or risky commands.',()=>(st.shiftsClean||0)>0],['Exam ready','Pass a mock exam.',()=>(st.exam?.passes||0)>0]];
 function profile(){const v=level(),p=points(),B=BADGES.map(([t,how,f])=>[t,how,f()]);
  open('Profile',`<p><b>Level ${v.n}: ${v.title}</b></p><p>${bar(v.frac)} ${v.p} points${v.next?`, ${v.need} more for ${v.next}`:', the top rank'}</p><p class="dim">Points come from real wins: ${p.d} from drills you have mastered, ${p.l} from lessons, ${p.b} from labs and ${p.i} from incidents. Without help, labs and incidents give more. Nothing is taken away.</p>
  <h3>Badges, ${B.filter(x=>x[2]).length} of ${B.length}</h3>${B.map(([t,how,ok])=>`<div class="badge${ok?'':' no'}"><span>${ok?'■':'□'}</span><div><b>${esc(t)}</b><span>${esc(how)}</span></div></div>`).join('')}
  ${oldProgress()}`)}
 function nextLesson(){const ids=GROUPS.flatMap(([,g])=>g.flatMap(x=>x.ids||[x]));return ids.map(id=>LESSONS.find(l=>l.id===id)).find(l=>l&&!st.learn[l.id]?.ok)}
 function homeView(){newSet();const q=st.set.done.length,n=alive(),l=nextLesson(),f=LABS.find(x=>x.free),v=level();
+ const sh=st.shift?.day===today()?st.shift:null,ru=rusty();
  open('Home',`<button class="card big" data-a="drills"><b>Today's drills</b><span>${bar(q/10)} ${q}/10${q>=10?', done for today':''}\nStreak: ${days(n)}</span></button>
+ ${ru?`<button class="card" data-a="rusty" data-c="${esc(ru[0])}"><b>Rusty: ${esc(ru[0])}</b><span>${ru[1]} drill${ru[1]>1?'s':''} due. A short round brings them back.</span></button>`:''}
+ <button class="card" data-a="shift"><b>On-call shift</b><span>${sh?.end?`Done today in ${mmss(sh.end-sh.t0)}: ${sh.items.length} tickets, ${sh.help} with hints, ${sh.bad} risky commands. A new shift tomorrow.`:sh?`Shift running: ticket ${sh.i+1} of ${sh.items.length}, ${mmss(Date.now()-sh.t0)}. Tap to go on.`:'5 tickets in a row, incidents and quick fixes, against the clock.'}${st.shiftBest?`\nBest shift: ${mmss(st.shiftBest)}.`:''}</span></button>
  <button class="card" data-a="sandbox"><b>Sandbox</b><span>A server of your own: terminal and hardware. Try anything. It is kept between visits.</span></button>
  ${l?`<button class="card" data-a="lesson" data-l="${l.id}"><b>Next lesson</b><span>${esc(l.t)}</span></button>`:'<button class="card" data-a="practice"><b>Every lesson passed</b><span>Keep sharp in Practice.</span></button>'}
  <p class="dim">Level ${v.n}, ${v.title}. ${v.next?`${v.need} points to ${v.next}.`:''} Tap the ring at the top for your profile.</p>`)}
+// ---------- Shift, exam, and the small things around them
+let INCN=0,T1=0,EXAM=null;const EXAM_MS=30*6e4;
+const mmss=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function flash(){const f=$('f');f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash')}
+setInterval(()=>{if((inc&&!inc.req&&!done)||shiftOn())stat()},1000);
+// The topic with most drills due again, among the ones you have learned before.
+function rusty(){const by={};for(const t of TASKS){const o=st.p[t.id];if(o&&o.b>0&&due(t))by[t.c]=(by[t.c]||0)+1}const e=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]>=2?e:null}
+// How long a lab takes, from the steps of its answer.
+const labLines=l=>(l.steps||[]).reduce((t,s)=>t+(typeof s[2]==='string'?s[2].split('\n').length:2),0);
+const labPar=l=>l.steps?labLines(l):0;
+function labSize(l){const n=l.steps?l.steps.length:Object.keys(l.goals||{}).length,m=Math.max(5,Math.round((l.steps?labLines(l)*1.5:n*3)/5)*5);return`~${m} min, ${n<=3?'easy':n<=5?'medium':'hard'}`}
+// A shift: five tickets a day, the same all day. Incidents and quick fixes on the practice server.
+const shiftOn=()=>!!st.shift&&st.shift.day===today()&&!st.shift.end;
+function seeded(n){let x=n*9301+49297;return()=>{x=(x*9301+49297)%233280;return x/233280}}
+function shiftStart(){if(shiftOn())return shiftGo();if(st.shift?.day===today()){homeView();return}
+ const r=seeded(today()),pick=(a,k)=>{a=[...a];const o=[];while(o.length<k&&a.length)o.push(a.splice(Math.floor(r()*a.length),1)[0]);return o};
+ const open=INCIDENTS.filter(i=>!st.inc[i.id]),I=[...pick(open,3),...pick(INCIDENTS.filter(i=>!open.includes(i)),3)].slice(0,3),D=pick(TASKS.filter(t=>t.run),2);
+ st.shift={day:today(),items:[{k:'d',id:D[0].id},{k:'i',id:I[0].id},{k:'d',id:D[1].id},{k:'i',id:I[1].id},{k:'i',id:I[2].id}],i:0,t0:Date.now(),help:0,bad:0,n:0,skip:0};save();shiftGo()}
+function shiftGo(){const h=st.shift,it=h.items[h.i];home();lit('bdrill');if(it.k==='i')incLoad(INCIDENTS.find(i=>i.id===it.id));else load(TASKS.find(t=>t.id===it.id));const d=say(`On call: ticket ${h.i+1} of ${h.items.length}.${it.k==='i'?'':' A quick fix: do it, then press Next.'}`,'ok');$('log').prepend(d);stat()}
+function shiftNext(skipped){const h=st.shift;if(help)h.help++;h.bad+=(S?.bad||0);if(skipped)h.skip++;h.i++;save();if(h.i<h.items.length)return shiftGo();h.end=Date.now();const ms=h.end-h.t0,clean=!h.help&&!h.bad&&!h.skip;if(clean&&(!st.shiftBest||ms<st.shiftBest))st.shiftBest=ms;st.shifts=(st.shifts||0)+1;if(clean)st.shiftsClean=(st.shiftsClean||0)+1;save();inc=null;
+ say('Shift report','ok full');say(`${h.items.length} tickets in ${mmss(ms)}. ${h.n} commands. ${h.help?h.help+' with hints':'No hints'}, ${h.bad?h.bad+' risky commands':'no risky commands'}${h.skip?', '+h.skip+' skipped':''}.`,'ok');say(clean?(st.shiftBest===ms?'A clean shift, and your best time.':'A clean shift.'):'Next time, try it without hints or skips for a clean shift.','dim');say('A new shift starts tomorrow. Press Next for normal drills.','dim');done=true;stat()}
+// A mock exam: three labs, 30 minutes, no hints for a pass.
+function examStart(){const L=LABS.filter(l=>l.sim&&!l.free&&l.steps&&l.d!=='Hardware'),a=shuf(L).slice(0,3);EXAM={ids:a.map(l=>l.id),i:0,t0:Date.now(),res:[]};const ex=st.exam??={};ex.tries=(ex.tries||0)+1;save();
+ for(const l of a){const o=st.labs[l.id]||{};delete o.h;delete o.s;st.labs[l.id]=o}save();RET=null;simLoad(a[0])}
+function examNext(){const E=EXAM;E.i++;if(E.i<E.ids.length&&Date.now()<E.t0+EXAM_MS){setTimeout(()=>simLoad(LABS.find(l=>l.id===E.ids[E.i])),0);return}EXAM=null;const ms=Date.now()-E.t0,ok=E.res.filter(Boolean),pass=ok.length===E.ids.length&&ok.every(r=>!r.help)&&ms<=EXAM_MS,ex=st.exam;if(pass){ex.passes=(ex.passes||0)+1;if(!ex.best||ms<ex.best)ex.best=ms}save();
+ lit('blab');open('Mock exam result',`<p><b>${pass?'Passed':'Not passed'}</b></p><p>${ok.length} of ${E.ids.length} labs passed in ${mmss(Math.min(ms,EXAM_MS))}${ms>EXAM_MS?' (time ran out)':''}.${ok.some(r=>r.help)?' Hints were used.':''}</p>${E.ids.map((id,i)=>`<p>${E.res[i]?(E.res[i].help?'■ passed with hints':'■ passed'):'□ not passed'}: ${esc(LABS.find(l=>l.id===id).t)}</p>`).join('')}<p class="dim">To pass, all three labs must pass without hints within 30 minutes. ${ex.best?'Best pass: '+mmss(ex.best)+'.':''}</p><button class="card big" data-a="exam"><b>Take another</b><span>Three new labs.</span></button>`)}
 function practice(){const t=st.ui.pt||'labs';open('Practice',`<div class="seg" role="group" aria-label="Show"><button data-a="ptab" data-t="labs" aria-pressed="${t==='labs'}">Labs</button><button data-a="ptab" data-t="inc" aria-pressed="${t==='inc'}">Incidents</button></div>${t==='labs'?labsBody():incBody()}`)}
 document.addEventListener('click',e=>{if(e.target.closest('.me'))profile()});
 $('bhome').onclick=homeView;$('pclose').onclick=()=>{TRY=null;if(TAB==='blearn')return back();if(TAB==='bhome')return homeView();if(TAB==='blab')return practice();home()};$('bdrill').onclick=home;lit('bdrill');new MutationObserver(()=>{if($('pn').hidden&&$('guide').hidden&&TAB!=='bdrill'&&TAB!=='blearn')lit('bdrill')}).observe($('pn'),{attributes:true,attributeFilter:['hidden']});
@@ -408,7 +441,7 @@ function result(){
  open(l.t,`<p class="q">${bar(good/n)} ${good} of ${n} right</p><p class="${ok?'ok':'bad'}">${ok?(first?'Lesson passed.':'Passed again.'):'You need '+Math.ceil(n*.8)+' to pass. Read the cards once more and try again.'}</p><p>The commands you typed join your daily reviews from tomorrow, so you do not forget them.</p>${ok&&nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="0">Next lesson: ${esc(nx.t)}</button>`:''}${ok?'':`<button class="go pri" data-a="card" data-l="${l.id}" data-n="0">Read the cards again</button>`}<button class="go" data-a="quiz" data-l="${l.id}">Retake the quiz</button>${LABS.filter(x=>x.d===l.d).map(x=>`<button class="go" data-lab="${x.id}">Lab: ${esc(x.t)}</button>`).join('')}<button class="go" data-c="${esc(l.d)}">Drill ${esc(l.d)}</button><button class="go" data-a="list">All lessons</button>`)}
 function act(a,b){
  const l=b?.dataset.l&&LESSONS.find(x=>x.id===b.dataset.l),n=+b?.dataset.n;
- if(a==='drills')return home();if(a==='sandbox'){RET='bhome';return labLoad(LABS.find(x=>x.free))}if(a==='practice'){lit('blab');return practice()}if(a==='lesson'){lit('blearn');return card(l,0)}
+ if(a==='drills')return home();if(a==='rusty'){$('topic').value=b.dataset.c;cur=null;home();return next()}if(a==='shift')return shiftStart();if(a==='exam')return examStart();if(a==='sandbox'){RET='bhome';return labLoad(LABS.find(x=>x.free))}if(a==='practice'){lit('blab');return practice()}if(a==='lesson'){lit('blearn');return card(l,0)}
  if(a==='ptab'){st.ui.pt=b.dataset.t;save();return practice()}if(a==='lgrp'){const g=b.dataset.g;st.ui.lg[g]=!st.ui.lg[g];save();const y=$('pn').scrollTop;practice();$('pn').scrollTop=y;return}
  if(a==='list'){TRY=null;if(l)CURL=l.id;return back()}if(a==='series')return series(b.dataset.s);if(a==='guide'){lit('blearn');return $('bguide').click()}if(a==='card')return card(l,n);if(a==='quiz')return quiz(l);
  if(a==='man')return openMan();
@@ -486,7 +519,9 @@ gi.onclick=e=>{const b=e.target.closest('button');if(!b)return;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('guide').hidden)$('gclose').click()});
 function run(raw){
  const s=clean(raw).trim();
- if(!s){if(done)inc?(inc.req?labList():incList()):next();return}
+ if(!s){if(done){if(shiftOn())return shiftNext();inc?(inc.req?labList():incList()):next()}return}
+ if(s==='skip'&&shiftOn()){say('# skip');return shiftNext(true)}
+ if(shiftOn())st.shift.n++;if(inc&&!inc.req)INCN++;
  hist.push(s);hi=hist.length;say('# '+s);
  const w=s.split(/\s+/);
  if(/^(man|apropos)$/.test(w[0])||w.at(-1)==='--help'){
@@ -511,14 +546,18 @@ function run(raw){
  if(cur.a.some((q,i)=>prog[i]===q.length)){say('Correct.','ok');finish(!miss&&!help);ps()}
 }
 $('topic').innerHTML=[SET,ALL,...new Set(TASKS.map(t=>t.c))].map(x=>`<option>${esc(x)}</option>`).join('');
-$('keys').innerHTML=['-','/',"'",'|','$','{','}','>','~','↑'].map(k=>`<button type="button" data-k="${esc(k)}" aria-label="${k==='↑'?'Previous command':esc(k)}">${esc(k)}</button>`).join('');
+$('keys').innerHTML=['Tab','-','/',"'",'|','$','{','}','>','~','↑'].map(k=>`<button type="button" data-k="${esc(k)}" aria-label="${k==='↑'?'Previous command':esc(k)}">${esc(k)}</button>`).join('');
 const prev=(d,c)=>{hi=Math.max(0,Math.min(hist.length,hi+d));c.value=hist[hi]||'';c.setSelectionRange(c.value.length,c.value.length)};
-const press=(k,c)=>{if(!k)return;if(k==='↑')prev(-1,c);else {c.setRangeText(k,c.selectionStart,c.selectionEnd,'end');paint(c)}c.focus()};
-const arrows=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();prev(e.key==='ArrowUp'?-1:1,e.target)}};
+const press=(k,c)=>{if(!k)return;if(k==='Tab'){if(c.id==='cmd')tabDo(c);return c.focus()}if(k==='↑')prev(-1,c);else {c.setRangeText(k,c.selectionStart,c.selectionEnd,'end');paint(c)}c.focus()};
+const arrows=e=>{if(e.key==='Tab'&&e.target.id==='cmd'&&!e.shiftKey){e.preventDefault();return tabDo(e.target)}if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();prev(e.key==='ArrowUp'?-1:1,e.target)}};
+// Tab completes commands and paths, from the practice server of the drill.
+let CS=null,TABS=0;
+function compSim(){const t=cur||{id:'x'},log=t.run&&typeof psFor==='function'?psFor(t).log:[],k=t.id+':'+log.length;if(CS?.k===k)return CS.S;let S2=null;try{S2=typeof simFor==='function'?simFor(t,log):new Sim({host:'server1'})}catch{try{S2=new Sim({host:'server1'})}catch{}}CS={k,S:S2};return S2}
+function tabDo(c){const S2=compSim();if(!S2?.complete)return;const v=c.value,p=c.selectionStart,r=S2.complete(v.slice(0,p));if(r.line!==v.slice(0,p)){TABS=0;c.value=r.line+v.slice(p);c.setSelectionRange(r.line.length,r.line.length);paint(c);return}if(r.list?.length>1&&++TABS>1){say(r.list.join('  '),'dim');TABS=0}}
 for(const b of document.querySelectorAll('.row button'))b.addEventListener('pointerdown',e=>e.preventDefault());
 $('keys').onclick=e=>press(e.target.dataset.k,$('cmd'));
 // The page cannot add keys to the iPhone keyboard itself, so this bar follows its top edge.
-const KB=['↑','-','/',"'",'|','$','{','}','>','~','*','=','"','←','→','<','&','(',')','[',']','\\','#',':','_','^'];
+const KB=['Tab','↑','-','/',"'",'|','$','{','}','>','~','*','=','"','←','→','<','&','(',')','[',']','\\','#',':','_','^'];
 $('kbar').innerHTML=KB.map(k=>`<button type="button" tabindex="-1" data-k="${esc(k)}" aria-label="${{'↑':'Previous command','←':'Left','→':'Right'}[k]||esc(k)}">${esc(k)}</button>`).join('');
 const typing=()=>{const a=document.activeElement;return $('man').hidden&&$('guide').hidden&&(a===$('qc')||a===$('cmd')&&$('pn').hidden)?a:null};
 for(const e of['pointerdown','mousedown'])$('kbar').addEventListener(e,x=>x.preventDefault());
