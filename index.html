@@ -31,7 +31,7 @@ h1{font-size:17px;margin:0}
 :root{--tabh:56px}#tabs{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;height:56px;box-sizing:content-box;background:var(--bg);border-top:1px solid var(--line)}#tabs[hidden],body.tt #tabs{display:none}
 #tabs button{flex:1;min-width:0;border:0;border-radius:0;background:none;padding:6px 0 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--dim)}#tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#tabs [aria-current=page]{color:var(--red)}#tabs button,#tabs button:active{background:none;-webkit-tap-highlight-color:transparent}button{-webkit-tap-highlight-color:transparent}
 main{padding-bottom:calc(var(--tabh) + 24px)}#man,#guide,#pn,#ed{bottom:var(--tabh)!important}.note summary{cursor:pointer;color:var(--dim)}.note[open] summary{margin-bottom:6px}
-#topic{flex:0 1 200px}header h1{flex:none}header{flex-wrap:wrap}#task{white-space:pre-line}
+#topic{flex:0 1 200px;margin-left:auto}.me{flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;background:none;position:relative;color:var(--ink)}.me svg{width:40px;height:40px;transform:rotate(-90deg)}.me circle{fill:none;stroke-width:3}.me .t{stroke:var(--line)}.me .v{stroke:var(--red);stroke-linecap:round}.me b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}#pn .bar h2{flex:1}#pn .bar .me[hidden]{display:none}.card{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink)}.card b{display:block;font-size:17px;margin-bottom:4px}.card span{color:var(--dim);font-size:14px;white-space:pre-line}.card.big{border-color:var(--red)}.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 12px}.seg button{flex:1;border:0;border-radius:0;background:none;color:var(--dim);min-height:40px}.seg [aria-pressed=true]{background:var(--line);color:var(--ink)}.grp{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);padding:12px 0;font-weight:600}.grp span{color:var(--dim);font-weight:400}.grp::before{content:'›';display:inline-block;width:16px;color:var(--dim);transition:transform .15s}.grp[aria-expanded=true]::before{transform:rotate(90deg)}.grp i{flex:1;font-style:normal}.badge{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.badge b{font-weight:600}.badge.no{color:var(--dim)}.badge.no b{font-weight:400}.badge span{display:block;color:var(--dim);font-size:14px}header h1{flex:none}header{flex-wrap:wrap}#task{white-space:pre-line}
 .out{white-space:pre!important;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;overflow-wrap:normal!important;font-size:13px;color:var(--dim)}
 .full{font-weight:700}
 #task{font-size:19px;line-height:1.4;font-weight:500;margin:14px 0 12px}
@@ -92,7 +92,7 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 </style></head><body>
 <main>
 <button id="upd" hidden style="width:100%;margin-bottom:10px;border-color:var(--ok);color:var(--ok)">Update ready, tap to reload</button>
-<header><h1>SysForge</h1><select id="topic" aria-label="Topic"></select><button id="bguide" hidden>Guide</button><p id="stat"></p></header>
+<header><h1>SysForge</h1><select id="topic" aria-label="Topic"></select><button id="bguide" hidden>Guide</button><button class="me" data-me aria-label="Profile"></button><p id="stat"></p></header>
 <p id="task" aria-live="polite"></p>
 <ul id="req" hidden></ul>
 <div id="log" role="log"></div>
@@ -101,10 +101,10 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="bask">Copy</button><button id="run">Run</button></div>
 <details class="note"><summary>How it works</summary>You are root. Most commands are marked, not executed. In Text tools, Performance, LVM, and VDO and Stratis, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, retry, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</details>
 </main>
-<nav id="tabs" aria-label="Sections"><button id="bdrill" data-tab="bdrill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5 5-5 5M12 17h8"/></svg><span>Drills</span></button><button id="blearn" data-tab="blearn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span>Learn</span></button><button id="blab" data-tab="blab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg><span>Labs</span></button><button id="binc" data-tab="binc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.01"/></svg><span>Incidents</span></button><button id="bprog" data-tab="bprog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M10 20V6M16 20v-9M22 20H2"/></svg><span>Progress</span></button></nav>
+<nav id="tabs" aria-label="Sections"><button id="bhome" data-tab="bhome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button id="bdrill" data-tab="bdrill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5 5-5 5M12 17h8"/></svg><span>Drills</span></button><button id="blearn" data-tab="blearn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span>Learn</span></button><button id="blab" data-tab="blab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg><span>Practice</span></button></nav>
 <div id="kbar" hidden role="toolbar" aria-label="Extra keys"></div>
 <div id="man" hidden role="dialog" aria-label="Manual"><div class="in"><div class="bar"><input id="find" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="search, like man -k" aria-label="Search manual pages"><button id="q">q quit</button></div><div id="page"></div></div></div>
-<div id="pn" hidden role="dialog" aria-labelledby="pt"><div class="in"><div class="bar"><h2 id="pt"></h2><button id="pclose">Close</button></div><div id="pb"></div></div></div>
+<div id="pn" hidden role="dialog" aria-labelledby="pt"><div class="in"><div class="bar"><h2 id="pt"></h2><button id="pclose">Close</button><button class="me" data-me aria-label="Profile"></button></div><div id="pb"></div></div></div>
 <div id="ed" hidden role="dialog" aria-labelledby="et"><div class="in"><div class="bar"><h2 id="et"></h2><button id="eclose">Close</button></div>
 <textarea id="ta" aria-labelledby="et" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" wrap="off"></textarea>
 <div id="em" aria-live="polite"></div><div class="row" id="ek"></div><div class="row"><button id="eman">man</button><button id="eans">Answer</button><button id="esave" class="pri">Save</button></div><pre id="es" hidden></pre></div></div>
@@ -160,7 +160,7 @@ const alive=()=>{const r=st.run,g=today()-r.last;return g<=1||(g===2&&!(today()-
 function setDone(){const r=st.run,d=today();if(r.last===d)return;const n=alive();if(n&&d-r.last===2)r.rest=d-1;r.n=n+1;r.last=d;r.best=Math.max(r.best,r.n);save()}
 const days=n=>n+(n===1?' day':' days');
 const due=t=>!st.p[t.id]||st.p[t.id].d<=today();
-function stat(){if(inc?.req){$('stat').textContent='Lab on '+inc.host+' '+bar(S.done.size/Object.keys(inc.goals).length)+' '+S.done.size+'/'+Object.keys(inc.goals).length;return}
+function stat(){ring?.();if(inc?.req){$('stat').textContent='Lab on '+inc.host+' '+bar(S.done.size/Object.keys(inc.goals).length)+' '+S.done.size+'/'+Object.keys(inc.goals).length;return}
  if(inc){$('stat').textContent='Incident on '+inc.host+', '+S.done.size+' of '+Object.keys(inc.goals).length+' steps done';return}
  const q=st.set.done?.length||0,v=$('topic').value;if(v===SET||v===ALL){$('stat').textContent=`Today ${bar(q/10)} ${q}/10, streak ${days(alive())}`;return}
  const p=pool(),n=st.day.d===today()?st.day.n:0;$('stat').textContent=`${n} answered today, ${p.filter(due).length} of ${p.length} to practise`}
@@ -282,7 +282,7 @@ function simLoad(l){
  TT=openTerm({lab:l,esc,hl,get:()=>st.labs[l.id]||{},put:v=>{Object.assign(st.labs[l.id]??={},v);save()},
   man(a,out){a=a.filter(x=>!/^\d$/.test(x));if(a[0]==='-k'){openMan();$('find').value=a.slice(1).join(' ');return index($('find').value)}const n=a.join('-').replace(/\.\d$|\(\d\)$/,'');if(!n)return out('What manual page do you want?\nFor example, try \'man man\'.');Object.hasOwn(MAN,n)?openMan(n):out('No manual entry for '+n)},
   done({help,ms}){const x=st.labs[l.id],m=Math.max(1,Math.round(ms/6e4));x.n=(x.n||0)+1;x.c=x.c||!help;x.b=Math.min(x.b||1e9,m);save();return'All checks passed in '+m+(m===1?' minute':' minutes')+(help?'.':', without hints.')},
-  close(){TT=null;labList()}})}
+  close(){TT=null;const r=RET;RET=null;if(r==='bhome'){lit('bhome');return homeView()}labList()}})}
 function labLoad(l){
  if(l.sim)return simLoad(l);
  inc=l;S=labStart();const o=st.labs[l.id]?.s;
@@ -292,10 +292,11 @@ function labLoad(l){
 function labEnd(){
  const clean=!help&&!S.bad,o=st.labs[inc.id]||{},m=Math.max(1,Math.round((Date.now()-t0)/6e4));st.labs[inc.id]={n:(o.n||0)+1,c:o.c||clean,b:Math.min(o.b||1e9,m)};save();done=true;
  say('Lab finished in '+m+(m===1?' minute':' minutes')+(clean?', with no help.':'. Do it again without help to make it clean.'),'ok full');say(inc.w,'dim');$('run').textContent='Next'}
-function labList(){
- const ok=LABS.filter(l=>st.labs[l.id]?.n),N=LABS.filter(l=>!l.free).length,by={};LABS.forEach(l=>(by[l.d]??=[]).push(l));
- const row=l=>{const o=st.labs[l.id]||{};return`<button class="li" data-lab="${l.id}">${esc(l.t)}<span${o.n?' class="ok"':''}>${l.sim?(l.free?'Terminal and hardware':'Terminal, '):''}${l.free?'':l.sim&&!o.n?(o.h?.length?'in progress':'not done yet'):o.s?'In progress, '+o.s.done.length+' of '+Object.keys(l.goals).length+' steps':o.n?(o.c?(l.d==='Hardware'?'Done cleanly':'Done without help'):(l.d==='Hardware'?'Done, with hints or slips':'Done with help'))+', best '+o.b+' min':Object.keys(l.goals).length+' steps'}</span></button>`};
- open('Labs',`<p>${bar(ok.length/N)} ${ok.length} of ${N} done. Each lab is a whole setup, as in the exam. They run on a simulated server: use any way that works, then tap Grade. Tap Server to open the machine and change its hardware.</p>${Object.entries(by).map(([d,a])=>`<h3>${esc(d)}</h3>${a.map(row).join('')}`).join('')}`)}
+function labList(){st.ui.pt='labs';practice()}
+function labsBody(){
+ const L=LABS.filter(l=>!l.free),ok=L.filter(l=>st.labs[l.id]?.n),by={};L.forEach(l=>(by[l.d]??=[]).push(l));const G=st.ui.lg??={};
+ const row=l=>{const o=st.labs[l.id]||{};return`<button class="li" data-lab="${l.id}">${esc(l.t)}<span${o.n?' class="ok"':''}>${l.sim?'Terminal, ':''}${l.sim&&!o.n?(o.h?.length?'in progress':'not done yet'):o.s?'In progress, '+o.s.done.length+' of '+Object.keys(l.goals).length+' steps':o.n?(o.c?(l.d==='Hardware'?'Done cleanly':'Done without help'):(l.d==='Hardware'?'Done, with hints or slips':'Done with help'))+', best '+o.b+' min':Object.keys(l.goals).length+' steps'}</span></button>`};
+ return`<p>${bar(ok.length/L.length)} ${ok.length} of ${L.length} done. Each lab is a whole setup on a simulated server: use any way that works, then tap Grade. The free server is on Home.</p>${Object.entries(by).map(([d,a])=>{const n=a.filter(l=>st.labs[l.id]?.n).length,on=!!G[d];return`<button class="grp" data-a="lgrp" data-g="${esc(d)}" aria-expanded="${on}"><i>${esc(d)}</i><span>${n} of ${a.length}</span></button>${on?a.map(row).join(''):''}`}).join('')}`}
 // The editor
 const fixDash=t=>t.replace(/[—–]/g,'--').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
 const eg=()=>inc.goals[S.edit.k];
@@ -313,20 +314,46 @@ $('eans').onclick=()=>{help=true;keep();$('es').hidden=false;$('es').innerHTML=e
 $('ta').onkeydown=e=>{if(e.key==='Escape')edClose();if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();edSave()}};
 $('blab').onclick=()=>labList();
 // Which tab is lit. A list that a tab opens is its home, and has no Close button.
-const ROOT={Learn:'blearn',Labs:'blab',Incidents:'binc',Progress:'bprog'};let TAB='bdrill';
+const ROOT={Home:'bhome',Learn:'blearn',Practice:'blab'};let TAB='bdrill';
 const lit=id=>{TAB=id;for(const b of document.querySelectorAll('#tabs button'))b.id===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')};
 const home=()=>{for(const i of['pn','guide','man','ed'])if(i!=='ed'||$('ed').hidden)$(i).hidden=true;if(!$('ed').hidden)edClose();lit('bdrill')};
-const open=(t,h)=>{$('guide').hidden=$('man').hidden=true;if(ROOT[t])lit(ROOT[t]);$('pclose').hidden=!!ROOT[t];$('pt').textContent=t;$('pb').innerHTML=h;$('pn').hidden=false;$('pn').scrollTop=0};
-function incList(){
+const open=(t,h)=>{$('guide').hidden=$('man').hidden=true;if(ROOT[t])lit(ROOT[t]);$('pclose').hidden=!!ROOT[t];$('pn').querySelector('.me').hidden=!ROOT[t];$('pt').textContent=t;$('pb').innerHTML=h;$('pn').hidden=false;$('pn').scrollTop=0};
+function incList(){st.ui.pt='inc';practice()}
+function incBody(){
  const o=INCIDENTS.filter(i=>!st.inc[i.id]),k=INCIDENTS.filter(i=>st.inc[i.id]);
  const row=i=>`<button class="li" data-i="${i.id}">${esc(i.t)}<span>${esc(i.host)}${st.inc[i.id]?st.inc[i.id].c?', solved clean':', solved':''}</span></button>`;
- open('Incidents',`<p>${k.length} of ${INCIDENTS.length} solved, ${k.filter(i=>st.inc[i.id].c).length} clean. The topic is not shown: finding the cause is the exercise.</p>`+(o.length?'<button class="go" data-i="?">Take a random open ticket</button><h3>Open</h3>'+o.map(row).join(''):'')+(k.length?'<h3>Closed</h3>'+k.map(row).join(''):''))}
-function progress(){newSet();
+ return(`<p>${k.length} of ${INCIDENTS.length} solved, ${k.filter(i=>st.inc[i.id].c).length} clean. The topic is not shown: finding the cause is the exercise.</p>`+(o.length?'<button class="go" data-i="?">Take a random open ticket</button><h3>Open</h3>'+o.map(row).join(''):'')+(k.length?'<h3>Closed</h3>'+k.map(row).join(''):''))}
+function progress(){profile()}
+function oldProgress(){
  const lv=t=>st.p[t.id]?.b||0,avg=a=>a.reduce((x,t)=>x+lv(t),0)/a.length/5,n=alive(),q=st.set.done.length;
  const row=(c,a)=>`<button class="mb" data-c="${esc(c)}">${esc(c)}<span>${bar(avg(a))} ${String(Math.floor(avg(a)*100)).padStart(3)}%</span></button>`;
  const rest=today()-st.run.rest<7;
- open('Progress',`<p>Today ${bar(q/10)} ${q}/10</p><p>Streak: ${days(n)}. Best: ${days(st.run.best)}.</p><p class="dim">${rest?'Your rest day this week is used.':'You can miss one day a week without losing the streak.'}</p><h3>Mastery</h3>${[...new Set(TASKS.map(t=>t.c))].map(c=>row(c,TASKS.filter(t=>t.c===c))).join('')}${row(ALL,TASKS)}<p class="dim">Each task needs five correct answers on different days, without help. A mistake sets it back to zero. Tap a topic to drill it.</p><h3>Lessons</h3><p>${LESSONS.filter(l=>st.learn[l.id]?.ok).length} of ${LESSONS.length} passed.</p><h3>Labs</h3><p>${LABS.filter(l=>st.labs[l.id]?.n).length} of ${LABS.length-1} done, ${LABS.filter(l=>st.labs[l.id]?.c).length} without help.</p><h3>Incidents</h3><p>${Object.keys(st.inc).length} of ${INCIDENTS.length} solved, ${Object.values(st.inc).filter(x=>x.c).length} clean.</p>`)}
-$('binc').onclick=incList;$('bprog').onclick=progress;$('pclose').onclick=()=>{TRY=null;if(TAB==='blearn')return back();home()};$('bdrill').onclick=home;lit('bdrill');new MutationObserver(()=>{if($('pn').hidden&&$('guide').hidden&&TAB!=='bdrill'&&TAB!=='blearn')lit('bdrill')}).observe($('pn'),{attributes:true,attributeFilter:['hidden']});
+ return(`<p>Today ${bar(q/10)} ${q}/10</p><p>Streak: ${days(n)}. Best: ${days(st.run.best)}.</p><p class="dim">${rest?'Your rest day this week is used.':'You can miss one day a week without losing the streak.'}</p><h3>Mastery</h3>${[...new Set(TASKS.map(t=>t.c))].map(c=>row(c,TASKS.filter(t=>t.c===c))).join('')}${row(ALL,TASKS)}<p class="dim">Each task needs five correct answers on different days, without help. A mistake sets it back to zero. Tap a topic to drill it.</p><h3>Lessons</h3><p>${LESSONS.filter(l=>st.learn[l.id]?.ok).length} of ${LESSONS.length} passed.</p><h3>Labs</h3><p>${LABS.filter(l=>st.labs[l.id]?.n).length} of ${LABS.length-1} done, ${LABS.filter(l=>st.labs[l.id]?.c).length} without help.</p><h3>Incidents</h3><p>${Object.keys(st.inc).length} of ${INCIDENTS.length} solved, ${Object.values(st.inc).filter(x=>x.c).length} clean.</p>`)}
+// ---------- Home, Practice, and the profile with its level
+st.ui??={};let RET=null;
+const RANKS=[[0,'Intern'],[500,'Junior Admin'],[1500,'Sysadmin'],[4000,'Senior Sysadmin'],[8000,'Lead Sysadmin'],[14000,'SRE'],[22000,'Principal SRE']];
+// Points come only from real wins: drill mastery, passed lessons, and labs and incidents, more when done without help.
+function points(){const d=Object.values(st.p).reduce((t,x)=>t+(x.b||0)*10,0),l=Object.values(st.learn).filter(x=>x.ok).length*40,b=Object.values(st.labs).reduce((t,x)=>t+(x.n?60:0)+(x.c?40:0),0),i=Object.values(st.inc).reduce((t,x)=>t+60+(x.c?40:0),0);return{d,l,b,i,all:d+l+b+i}}
+function level(){const p=points().all;let i=0;while(i+1<RANKS.length&&p>=RANKS[i+1][0])i++;const lo=RANKS[i][0],hi=RANKS[i+1]?.[0];return{i,n:i+1,title:RANKS[i][1],p,next:RANKS[i+1]?.[1],need:hi?hi-p:0,frac:hi?(p-lo)/(hi-lo):1}}
+function ring(){const v=level(),C=2*Math.PI*17;for(const b of document.querySelectorAll('.me')){b.innerHTML=`<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="t" cx="20" cy="20" r="17"/><circle class="v" cx="20" cy="20" r="17" stroke-dasharray="${(C*Math.max(.02,v.frac)).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${v.n}</b>`;b.setAttribute('aria-label',`Profile: level ${v.n}, ${v.title}`)}
+ if(st.ui.lv!==undefined&&v.i>st.ui.lv)say(`Level up: you are now ${v.title}.`,'ok full');if(st.ui.lv!==v.i){st.ui.lv=v.i;save()}}
+const has=id=>!!st.labs[id]?.n,inc1=id=>!!st.inc[id],m1=id=>(st.p[id]?.b||0)>0;
+const BADGES=[['First command','Answer a drill right.',()=>Object.values(st.p).some(x=>x.b>0)],['Survived a reboot','Pass a lab. Labs are checked again after a reboot.',()=>LABS.some(l=>!l.free&&has(l.id))],['Hands off','Pass a lab without hints.',()=>Object.values(st.labs).some(x=>x.c)],
+ ['Found the hidden drop-in','Pass Lock down SSH, or solve Passwords still work.',()=>has('x-sshlock')||inc1('i18')],['Freed a full disk without a restart','Empty a deleted log through /proc, or pass Disk full.',()=>m1('lf17')||has('x-full')],['On call','Solve 5 incidents.',()=>Object.keys(st.inc).length>=5],
+ ['Volume manager','Pass all five LVM lessons.',()=>['lvm','lvm2','lvm3','lvm4','lvm5'].every(id=>st.learn[id]?.ok)],['Builder','Pass 10 labs.',()=>LABS.filter(l=>!l.free&&has(l.id)).length>=10],['Week on duty','Keep a 7-day streak.',()=>(st.run.best||0)>=7]];
+function profile(){const v=level(),p=points(),B=BADGES.map(([t,how,f])=>[t,how,f()]);
+ open('Profile',`<p><b>Level ${v.n}: ${v.title}</b></p><p>${bar(v.frac)} ${v.p} points${v.next?`, ${v.need} more for ${v.next}`:', the top rank'}</p><p class="dim">Points come from real wins: ${p.d} from drills you have mastered, ${p.l} from lessons, ${p.b} from labs and ${p.i} from incidents. Without help, labs and incidents give more. Nothing is taken away.</p>
+ <h3>Badges, ${B.filter(x=>x[2]).length} of ${B.length}</h3>${B.map(([t,how,ok])=>`<div class="badge${ok?'':' no'}"><span>${ok?'■':'□'}</span><div><b>${esc(t)}</b><span>${esc(how)}</span></div></div>`).join('')}
+ ${oldProgress()}`)}
+function nextLesson(){const ids=GROUPS.flatMap(([,g])=>g.flatMap(x=>x.ids||[x]));return ids.map(id=>LESSONS.find(l=>l.id===id)).find(l=>l&&!st.learn[l.id]?.ok)}
+function homeView(){newSet();const q=st.set.done.length,n=alive(),l=nextLesson(),f=LABS.find(x=>x.free),v=level();
+ open('Home',`<button class="card big" data-a="drills"><b>Today's drills</b><span>${bar(q/10)} ${q}/10${q>=10?', done for today':''}\nStreak: ${days(n)}</span></button>
+ <button class="card" data-a="sandbox"><b>Sandbox</b><span>A server of your own: terminal and hardware. Try anything. It is kept between visits.</span></button>
+ ${l?`<button class="card" data-a="lesson" data-l="${l.id}"><b>Next lesson</b><span>${esc(l.t)}</span></button>`:'<button class="card" data-a="practice"><b>Every lesson passed</b><span>Keep sharp in Practice.</span></button>'}
+ <p class="dim">Level ${v.n}, ${v.title}. ${v.next?`${v.need} points to ${v.next}.`:''} Tap the ring at the top for your profile.</p>`)}
+function practice(){const t=st.ui.pt||'labs';open('Practice',`<div class="seg" role="group" aria-label="Show"><button data-a="ptab" data-t="labs" aria-pressed="${t==='labs'}">Labs</button><button data-a="ptab" data-t="inc" aria-pressed="${t==='inc'}">Incidents</button></div>${t==='labs'?labsBody():incBody()}`)}
+document.addEventListener('click',e=>{if(e.target.closest('.me'))profile()});
+$('bhome').onclick=homeView;$('pclose').onclick=()=>{TRY=null;if(TAB==='blearn')return back();if(TAB==='bhome')return homeView();if(TAB==='blab')return practice();home()};$('bdrill').onclick=home;lit('bdrill');new MutationObserver(()=>{if($('pn').hidden&&$('guide').hidden&&TAB!=='bdrill'&&TAB!=='blearn')lit('bdrill')}).observe($('pn'),{attributes:true,attributeFilter:['hidden']});
 $('pb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.className==='copy')return copyCode(b);if(b.className==='try')return tryCode(b);if(b.dataset.a)return act(b.dataset.a,b);$('pn').hidden=true;
  if(b.dataset.i){const o=INCIDENTS.filter(i=>!st.inc[i.id]);return incLoad(b.dataset.i==='?'?shuf(o)[0]:INCIDENTS.find(i=>i.id===b.dataset.i))}
  if(b.dataset.lab)return labLoad(LABS.find(l=>l.id===b.dataset.lab));
@@ -381,6 +408,8 @@ function result(){
  open(l.t,`<p class="q">${bar(good/n)} ${good} of ${n} right</p><p class="${ok?'ok':'bad'}">${ok?(first?'Lesson passed.':'Passed again.'):'You need '+Math.ceil(n*.8)+' to pass. Read the cards once more and try again.'}</p><p>The commands you typed join your daily reviews from tomorrow, so you do not forget them.</p>${ok&&nx?`<button class="go pri" data-a="card" data-l="${nx.id}" data-n="0">Next lesson: ${esc(nx.t)}</button>`:''}${ok?'':`<button class="go pri" data-a="card" data-l="${l.id}" data-n="0">Read the cards again</button>`}<button class="go" data-a="quiz" data-l="${l.id}">Retake the quiz</button>${LABS.filter(x=>x.d===l.d).map(x=>`<button class="go" data-lab="${x.id}">Lab: ${esc(x.t)}</button>`).join('')}<button class="go" data-c="${esc(l.d)}">Drill ${esc(l.d)}</button><button class="go" data-a="list">All lessons</button>`)}
 function act(a,b){
  const l=b?.dataset.l&&LESSONS.find(x=>x.id===b.dataset.l),n=+b?.dataset.n;
+ if(a==='drills')return home();if(a==='sandbox'){RET='bhome';return labLoad(LABS.find(x=>x.free))}if(a==='practice'){lit('blab');return practice()}if(a==='lesson'){lit('blearn');return card(l,0)}
+ if(a==='ptab'){st.ui.pt=b.dataset.t;save();return practice()}if(a==='lgrp'){const g=b.dataset.g;st.ui.lg[g]=!st.ui.lg[g];save();const y=$('pn').scrollTop;practice();$('pn').scrollTop=y;return}
  if(a==='list'){TRY=null;if(l)CURL=l.id;return back()}if(a==='series')return series(b.dataset.s);if(a==='guide'){lit('blearn');return $('bguide').click()}if(a==='card')return card(l,n);if(a==='quiz')return quiz(l);
  if(a==='man')return openMan();
  const x=L.q[L.at];
@@ -513,4 +542,5 @@ $('topic').onchange=()=>{cur=null;next()};
 next();
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)$('upd').hidden=false});navigator.serviceWorker.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});$('upd').onclick=()=>location.reload()}
+ring();if(!(typeof hot!=='undefined'&&hot?.data?.id))homeView();
 }</script></body></html>
