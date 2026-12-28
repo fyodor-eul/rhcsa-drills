@@ -135,5 +135,5 @@ const DIAG = (() => {
   } catch (e) { }
   return ''; }
 
- return { forCard(k) { if (k.t === 'o' || k.t === 'x' || k.t === 'p') return M[k.v.id]?.() || ''; if (k.t === 'b' || k.t === 'f' || k.t === 'k') return fromCmd(k.v.s || ''); return ''; }, M, fromCmd };
+ return { R: { T, S, E, st, wrap, chain, lvm, usage, perm, se, cron, cpu }, forCard(k) { if (k.t === 'o' || k.t === 'x' || k.t === 'p') return M[k.v.id]?.() || ''; if (k.t === 'b' || k.t === 'f' || k.t === 'k') return fromCmd(k.v.s || ''); return ''; }, M, fromCmd };
 })();
