@@ -21,9 +21,20 @@ const LDG = (() => {
   }
   return S(y, b, note);
  }
+
+ function conn() { const B = (x, y, w, h, t, c = '') => `<rect class="db ${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>` + T(x + w / 2, y + h / 2 + 4, t, 'dt ' + c, 'middle', w - 6), L = (d, c = '') => `<path class="dl ${c}" d="${d}" fill="none"/>`, K = (x, y, t) => T(x, y, t, 'dn');
+  return S(200, L('M50 70H68') + L('M232 70H250') + L('M132 70H168') + L('M90 96L44 128') + L('M110 96L132 128') + L('M200 96L213 128') + L('M132 152V172') + L('M242 26V112H274V172', 'dash') + L('M74 26V44', 'dash') + L('M226 26V44', 'dash')
+   + B(4, 4, 140, 22, 'PSU 1 + PSU 2: power') + B(156, 4, 140, 22, 'BMC + MGMT port', 'hl') + B(4, 48, 46, 44, 'RAM') + B(68, 44, 64, 52, 'CPU 1', 'ok') + B(168, 44, 64, 52, 'CPU 2', 'ok') + B(250, 48, 46, 44, 'RAM')
+   + B(4, 128, 80, 24, 'NIC') + B(92, 128, 80, 24, 'HBA') + B(176, 128, 74, 24, 'NVMe') + B(92, 172, 80, 22, 'SATA/SAS disks') + B(216, 172, 80, 22, 'fans, sensors')
+   + K(150, 64, 'link') + K(58, 112, 'PCIe') + K(196, 116, 'PCIe') + K(150, 166, 'cables'), 'each CPU has its own memory channels and PCIe lanes'); }
+ const REQ = [['NIC', 'A web request arrives at the network card.'], ['CPU', 'The NIC hands it over PCIe to a CPU. The kernel passes it to nginx.'], ['RAM', 'nginx needs index.html. The CPU looks in RAM first: the page cache.'], ['HBA disk', 'Not in RAM? The CPU asks the HBA, and the disk reads the file.'], ['RAM CPU', 'The file is copied into RAM, so the next read is fast. The CPU builds the reply.'], ['NIC', 'The reply leaves through the NIC. A few milliseconds in all.']];
+ function steps(i) { const P = { NIC: [4, 20], CPU: [80, 20], RAM: [156, 20], HBA: [80, 74], disk: [156, 74] }, on = new Set(REQ[i][0].split(' ')), seen = new Set(REQ.slice(0, i).flatMap(x => x[0].split(' ')));
+  let b = `<path class="dl" d="M68 38H80M144 38H156M112 56V74M144 92H156" fill="none"/>`; for (const [k, [x, y]] of Object.entries(P)) { const c = on.has(k) ? 'hl' : seen.has(k) ? 'ok' : ''; b += `<rect class="db ${c}" x="${x}" y="${y}" width="64" height="36" rx="6"/>` + T(x + 32, y + 22, k, 'dt ' + c); }
+  return S(116, b + T(264, 98, `${i + 1} of ${REQ.length}`, 'dk'), REQ[i][1]); }
  const ok = t => ({ t, s: 'ok' }), bad = t => ({ t, s: 'bad' }), hl = t => ({ t, s: 'hl' }), dash = t => ({ t, s: 'dash' }), lab = t => ({ t, s: 'lab' });
  const fstab = (what, sub) => grid([{ c: [{ t: what, w: 2.6, sub: 'what' }, { t: '/data', w: 1.3, sub: 'where' }, { t: 'xfs', sub: 'type' }, { t: 'defaults', w: 1.6, sub: 'options' }, { t: '0', w: .5, sub: 'dump' }, { t: '0', w: .5, sub: 'fsck' }] }], sub);
  const D = {
+  'hw1/conn': conn,
   // ---- Files, users, permissions
   'files/Finding files': () => chain(['find /etc', '-name "*.conf"', '-mtime -1', 'list'], [], 'find walks the tree and keeps what matches every test'),
   'files/Finding text, and saving output': () => chain(['grep ERROR app.log', '> errors.txt'], ['-'], '> replaces the file, >> adds to it, 2> saves the errors'),
@@ -122,5 +133,5 @@ const LDG = (() => {
  };
  const f = k => { try { return D[k]?.() || '' } catch (e) { return '' } };
  for (const l of typeof LESSONS !== 'undefined' ? LESSONS : []) l.cards = l.cards.map(c => { const n = c.indexOf('\n'), k = l.id + '/' + c.slice(3, n < 0 ? undefined : n).trim(); return D[k] && !c.includes('@art') && !c.includes('@dg') ? c.replace('\n', '\n@dg ' + k + '\n') : c });
- f.D = D; return f;
+ f.D = D; f.steps = steps; f.REQ = REQ; return f;
 })();

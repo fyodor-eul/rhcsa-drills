@@ -39,25 +39,45 @@ A server is a computer built to run all the time, be fixed quickly and be manage
 | HBA or RAID card | connects many disks |
 | PSU | power supply, often two |
 | BMC | a small computer inside for remote control |`,
+`## The whole server
+@srv
+A 2U server from above, with the lid off. Cold air comes in at the **front** past the disks, the fans push it over the CPUs and memory, and it leaves at the **back** past the cards and PSUs. Tap a part.`,
 `## Memory: the DIMM
 @art DIMM (memory stick)
-A long stick with a row of chips. The notch in the gold edge is off-centre, so it only fits one way round. Server DIMMs usually have **ECC**, which fixes small memory errors on the fly.`,
+A long stick with a row of chips. The notch in the gold edge is off-centre, so it only fits one way round. Server DIMMs usually have **ECC**, which fixes small memory errors on the fly.
+
+@where dimm`,
 `## Disks
 @art NVMe M.2 SSD
 @art SATA SSD (2.5")
-An **NVMe** drive sits in an M.2 slot or a U.2 bay and talks PCIe: the fastest. A **SATA** or **SAS** disk sits in a bay, with an L-shaped connector.`,
+An **NVMe** drive sits in an M.2 slot or a U.2 bay and talks PCIe: the fastest. A **SATA** or **SAS** disk sits in a bay, with an L-shaped connector.
+
+@where bays`,
 `## Cards in the PCIe slots
 @art Network card (NIC)
 @art Storage controller (HBA)
-A **NIC** has network ports on its metal bracket. An **HBA** or RAID card has wide mini-SAS ports for disk cables, and often a heatsink.`,
+A **NIC** has network ports on its metal bracket. An **HBA** or RAID card has wide mini-SAS ports for disk cables, and often a heatsink.
+
+@where pcie`,
 `## Power and the BMC
 @art Power supply (PSU)
-Most servers have **two PSUs**: if one fails, the other carries the load and you swap the broken one while the server runs. The **BMC** (iDRAC, iLO, IPMI) has its own network port: you can see the console, power cycle and mount an ISO from far away.`],
+Most servers have **two PSUs**: if one fails, the other carries the load and you swap the broken one while the server runs. The **BMC** (iDRAC, iLO, IPMI) has its own network port: you can see the console, power cycle and mount an ISO from far away.
+
+@where psu bmc`,
+`## How they work together
+@dg hw1/conn
+Each CPU has its **own memory** and its **own PCIe lanes**. Cards and NVMe disks hang off those lanes; SATA and SAS disks go through the HBA. The two CPUs share data over a fast link. The PSUs feed everything, and the BMC watches it all from the side.`,
+`## Follow a request
+@steps req
+Tap Next step to follow one web request through the server.`],
    quiz: [['Which part keeps working memory and loses it at power off?', ['RAM', 'A disk', 'The BMC'], 'RAM is fast but volatile. Disks keep data.'],
     ['Why do servers often have two PSUs?', ['So one can fail or be swapped while the server runs', 'To double the speed', 'One is for the BMC only'], 'Redundant PSUs share the load and cover for each other.'],
     ['What does the BMC let you do?', ['Use the console and power the server from far away', 'Speed up the CPU', 'Store backups'], 'The BMC is a small computer with its own network port, made for remote management.'],
     ['What is ECC memory for?', ['It detects and fixes small memory errors', 'It makes memory faster', 'It keeps data after power off'], 'Error-correcting code memory catches bit flips before they corrupt data.'],
-    ['Which card has wide mini-SAS ports for disk cables?', ['An HBA or RAID card', 'A NIC', 'A GPU'], 'The NIC has network ports. The HBA connects disks.']] },
+    ['Which card has wide mini-SAS ports for disk cables?', ['An HBA or RAID card', 'A NIC', 'A GPU'], 'The NIC has network ports. The HBA connects disks.'],
+    ['A SATA disk reaches the CPU through...', ['The HBA, a PCIe card', 'The BMC', 'A memory channel'], 'Disk cable to the HBA, the HBA on the PCIe lanes of a CPU.'],
+    ['A file is already in RAM. Is the disk read?', ['No: the CPU reads it from RAM', 'Yes, every time', 'Only over the BMC'], 'Linux keeps recently read files in RAM, the page cache. That is why the second read is fast.'],
+    ['Which way does the air go?', ['In at the front, out at the back', 'In at the back, out at the front', 'In at the top'], 'Front to back, past the disks first. Racks have a cold aisle at the front.']] },
   { id: 'hw2', t: 'Ports and cables', d: 'Hardware', cards: [
 `## Network ports
 @art RJ45 (Ethernet)
