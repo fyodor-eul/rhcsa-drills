@@ -24,7 +24,7 @@
   return 0;
  };
  CMD.lsusb = function (a, io) { io.p('Bus 002 Device 001: ID 1d6b:0003 Linux Foundation 3.0 root hub\nBus 001 Device 003: ID 0624:0249 Avocent Corp. Virtual Keyboard and Mouse\nBus 001 Device 002: ID 0781:5581 SanDisk Corp. Ultra USB stick\nBus 001 Device 001: ID 1d6b:0002 Linux Foundation 2.0 root hub'); return 0; };
- for (const c of ['smartctl', 'dmidecode', 'lsusb']) if (typeof MAN !== 'undefined' && !MAN[c]) MAN[c] = ({ smartctl: ['control and monitor disk health (SMART)', 'smartctl -H DEV    overall health: PASSED or FAILED\nsmartctl -i DEV    model, serial number, size\nsmartctl -a DEV    everything, including the attributes\nA virtual disk (virtio) has no SMART data.'], dmidecode: ['read hardware facts from the firmware (DMI/SMBIOS)', 'dmidecode -t memory   every memory slot, filled or empty\ndmidecode -t system   maker, model and serial number\nRun as root.'], lsusb: ['list USB devices', 'lsusb      one line per device: bus, ID and name\nlsusb -t   as a tree'] })[c];
+ Object.assign(MAN, { smartctl: ['control and monitor disk health (SMART)', 'smartctl [options] DEVICE', '-H DEV :: overall health: PASSED or FAILED\n-i DEV :: model, serial number and size\n-a DEV :: everything, including the attributes', 'smartctl -H /dev/sdb', 'lsblk'], dmidecode: ['read hardware facts from the firmware (DMI/SMBIOS)', 'dmidecode -t TYPE', '-t memory :: every memory slot, filled or empty\n-t system :: maker, model and serial number', 'dmidecode -t memory', 'smartctl'], lsusb: ['list USB devices', 'lsusb [options]', '-t :: show them as a tree\n-v :: every detail', 'lsusb', 'lsblk'] });
 
  const L = [
   { id: 'hw1', t: 'Inside a server', d: 'Hardware', cards: [
@@ -127,30 +127,6 @@ smartctl -a /dev/sdc
     ['Which is fastest?', ['NVMe', 'SAS', 'SATA'], 'NVMe talks PCIe directly.'],
     ['smartctl -H says FAILED. What now?', ['Replace the disk soon, after a backup', 'Run smartctl again until it passes', 'Ignore it if the disk still works'], 'FAILED means the drive itself expects to die.'],
     ['Can a SAS disk go on a plain SATA port?', ['No', 'Yes', 'Only with a USB adapter'], 'SATA disks work on SAS controllers, not the other way round.']] },
-  { id: 'hw5', t: 'RAID', d: 'Hardware', cards: [
-`## The levels
-| Level | Disks | Survives | Usable |
-| --- | --- | --- | --- |
-| 0 | 2+ | nothing | all |
-| 1 | 2 | 1 failure | half |
-| 5 | 3+ | 1 failure | all but 1 |
-| 6 | 4+ | 2 failures | all but 2 |
-| 10 | 4+ | 1 per mirror pair | half |
-RAID is **not a backup**: a deleted file is deleted on every disk.`,
-`## Failure and rebuild
-@art raid
-When a disk fails, the array is **degraded** but still works. Replace the disk and it **rebuilds**, which takes hours on big disks. A second failure during a rebuild can lose RAID 5. That is why big arrays use RAID 6.
-A **hot spare** is an extra disk that starts the rebuild on its own.`,
-`## Hardware or software RAID
-A **RAID card** does the work and shows Linux one disk. **Software RAID** (mdadm) is done by Linux, and \`cat /proc/mdstat\` shows its state.
-\`\`\`
-cat /proc/mdstat
-\`\`\`
-> \`[UU_]\` means 3 disks with one missing: degraded.`],
-   quiz: [['4 disks of 4 TB in RAID 5. How much is usable?', ['12 TB', '8 TB', '16 TB'], 'RAID 5 keeps one disk of parity: 3 × 4 TB.'],
-    ['Which level survives any two failed disks?', ['RAID 6', 'RAID 5', 'RAID 10'], 'RAID 6 has two parity blocks. RAID 10 survives two only if they are in different pairs.'],
-    ['Is RAID a backup?', ['No: a deleted file is gone on every disk', 'Yes, with RAID 1', 'Yes, with RAID 6'], 'RAID protects against a failed disk, not against mistakes.'],
-    ['/proc/mdstat shows [UU_]. What does it mean?', ['One of three disks is missing: degraded', 'All disks are fine', 'The array is rebuilding at full speed'], 'Each U is a working disk, and _ is a missing one.']] },
   { id: 'hw6', t: 'Power, cooling and racks', d: 'Hardware', cards: [
 `## Power budget
 Add up the watts of the parts, then keep about **25% headroom**:
