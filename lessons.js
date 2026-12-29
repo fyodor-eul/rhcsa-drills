@@ -463,7 +463,9 @@ You change the connection, then bring it up.
 \`\`\`
 nmcli connection show
 nmcli device status
-\`\`\``,
+\`\`\`
+
+@img comms-cabinet`,
 `## A static address
 \`\`\`
 nmcli connection modify MyNet \\

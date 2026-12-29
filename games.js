@@ -20,7 +20,10 @@ const GAMES = (() => {
   'Power supply (PSU)': svg(200, 80, `<rect x="20" y="10" width="160" height="60" rx="3" fill="#3a3639" stroke="#7c6f64"/><circle cx="66" cy="40" r="24" fill="${CHIP}" stroke="#5a5357"/><path d="M66 16v48M42 40h48M49 23l34 34M83 23L49 57" stroke="#5a5357" stroke-width="2"/><circle cx="66" cy="40" r="5" fill="#3a3639"/><path d="M112 26h28l-4 22h-20z" fill="#111" stroke="#a89984"/><rect x="119" y="32" width="3" height="8" fill="#a89984"/><rect x="126" y="32" width="3" height="8" fill="#a89984"/><rect x="133" y="32" width="3" height="8" fill="#a89984"/><circle cx="160" cy="30" r="3" fill="#a9b665"/><path d="M150 58h24" stroke="#a89984" stroke-width="4" stroke-linecap="round"/>`),
  };
  const PART_W = { 'DIMM (memory stick)': 'Long, thin, a row of chips and a notch off-centre in the gold edge.', 'NVMe M.2 SSD': 'Small stick with a notched edge connector and a screw half-hole at the end.', 'SATA SSD (2.5")': 'A 2.5" box with the L-shaped SATA data and power connectors on its side.', 'Network card (NIC)': 'A PCIe card whose bracket has RJ45 ports with the clip notch.', 'Storage controller (HBA)': 'A PCIe card with a heatsink and wide mini-SAS ports for disk cables.', 'Power supply (PSU)': 'A box with a fan and a C14 socket for the power cord.' };
- function g1() { const n = R(Object.keys(PARTS)), { o, a } = opts(n, Object.keys(PARTS)); return { mode: 'mc', k: 'part', title: 'Name that part', art: PARTS[n], q: 'What is this?', o, a, w: PART_W[n] }; }
+ const IMG = (n, c = '') => `<img class="gimg${c}" src="img/${n}.webp" alt="" draggable="false">`;
+ const PHOTO = { 'DIMM (memory stick)': 'dimm', 'SATA SSD (2.5")': 'ssd', 'Network card (NIC)': 'nic', 'Storage controller (HBA)': 'hba', 'Power supply (PSU)': 'psu', 'Hard disk (HDD, 3.5")': 'hdd', 'CPU heatsink': 'heatsink' };
+ PART_W['Hard disk (HDD, 3.5")'] = 'A metal box with a round platter bulge on top, and SATA connectors on the board underneath.'; PART_W['CPU heatsink'] = 'A block of thin metal fins on a copper base, with four spring screws at the corners.';
+ function g1() { const L = [...new Set([...Object.keys(PARTS), ...Object.keys(PHOTO)])], n = R(L), { o, a } = opts(n, L); return { mode: 'mc', k: 'part', title: 'Name that part', art: PHOTO[n] ? IMG(PHOTO[n]) : PARTS[n], q: 'What is this?', o, a, w: PART_W[n] }; }
 
  // ---------- 2. Which port is this?
  const PORTS = {
@@ -80,7 +83,7 @@ const GAMES = (() => {
 
  // ---------- 10. Hot or cold swap?
  const SWAP = [['A disk in a hot-swap caddy', true, 'Hot-swap bays are made for this: pull it while running.'], ['A redundant power supply', true, 'With two PSUs, one can be swapped while the other carries the load.'], ['A fan in a hot-swap fan module', true, 'Server fan modules are usually hot-swap. Be quick: airflow drops.'], ['A DIMM', false, 'Memory is never hot-swapped in normal servers. Power off first.'], ['The CPU', false, 'Always power off, and use the socket tool.'], ['A PCIe network card', false, 'Most servers need a power off for PCIe cards.'], ['The M.2 boot drive on the board', false, 'It sits on the board, and the OS runs from it: power off.']];
- function g10() { const [p, hot, w] = R(SWAP); return { mode: 'mc', k: 'swap', title: 'Hot or cold swap?', art: `<p class="gsym">${p}</p>`, q: 'Can you replace it while the server runs?', o: ['Yes, hot swap', 'No, power off first'], a: hot ? 0 : 1, two: true, w }; }
+ function g10() { const i = Math.random() * SWAP.length | 0, [p, hot, w] = SWAP[i]; return { mode: 'mc', k: 'swap', title: 'Hot or cold swap?', art: IMG(['caddy', 'psu', 'fan', 'dimm', 'cpu', 'nic', 'm2'][i]) + `<p class="gsym">${p}</p>`, q: 'Can you replace it while the server runs?', o: ['Yes, hot swap', 'No, power off first'], a: hot ? 0 : 1, two: true, w }; }
 
  // ---------- 11. RAID survival
  const LVL = { 'RAID 0': [2, f => f.length === 0], 'RAID 1': [2, f => f.length < 2], 'RAID 5': [4, f => f.length < 2], 'RAID 6': [5, f => f.length < 3], 'RAID 10': [4, f => !(f.includes(0) && f.includes(1)) && !(f.includes(2) && f.includes(3))] };
@@ -132,5 +135,5 @@ const GAMES = (() => {
   raid: svg(240, 70, `<text class="gl" x="6" y="14">RAID 5, degraded</text>${[0,1,2,3].map(i => `<rect class="${i === 1 ? 'gfail' : 'gbay'}" x="${6 + i * 58}" y="22" width="52" height="40" rx="3"/><text class="gl" x="${32 + i * 58}" y="47" text-anchor="middle">${i === 1 ? '✗' : 'd' + (i + 1)}</text>`).join('')}`),
  };
  const ALL = { part: g1, port: g2, speed: g3, plug: g4, dimm: g5, rack: g6, disk: g7, led: g8, post: g9, swap: g10, raid: g11, raidpick: g12, psu: g13, trace: g14, boot: g15, where: g16, conn: g17 };
- return { ALL, server, SRV, art: n => PARTS[n] || PORTS[n] || EXTRA[n] || '', any(skip = []) { const k = R(Object.keys(ALL).filter(x => !skip.includes(x))) || 'part'; return ALL[k](); } };
+ return { ALL, server, SRV, IMG, art: n => PARTS[n] || PORTS[n] || EXTRA[n] || '', any(skip = []) { const k = R(Object.keys(ALL).filter(x => !skip.includes(x))) || 'part'; return ALL[k](); } };
 })();

@@ -38,29 +38,30 @@ A server is a computer built to run all the time, be fixed quickly and be manage
 | NIC | network card |
 | HBA or RAID card | connects many disks |
 | PSU | power supply, often two |
-| BMC | a small computer inside for remote control |`,
+| BMC | a small computer inside for remote control |
+
+@img cpu heatsink`,
 `## The whole server
+@img server
 @srv
 A 2U server from above, with the lid off. Cold air comes in at the **front** past the disks, the fans push it over the CPUs and memory, and it leaves at the **back** past the cards and PSUs. Tap a part.`,
 `## Memory: the DIMM
-@art DIMM (memory stick)
+@img dimm
 A long stick with a row of chips. The notch in the gold edge is off-centre, so it only fits one way round. Server DIMMs usually have **ECC**, which fixes small memory errors on the fly.
 
 @where dimm`,
 `## Disks
-@art NVMe M.2 SSD
-@art SATA SSD (2.5")
+@img ssd hdd m2
 An **NVMe** drive sits in an M.2 slot or a U.2 bay and talks PCIe: the fastest. A **SATA** or **SAS** disk sits in a bay, with an L-shaped connector.
 
 @where bays`,
 `## Cards in the PCIe slots
-@art Network card (NIC)
-@art Storage controller (HBA)
+@img nic hba
 A **NIC** has network ports on its metal bracket. An **HBA** or RAID card has wide mini-SAS ports for disk cables, and often a heatsink.
 
 @where pcie`,
 `## Power and the BMC
-@art Power supply (PSU)
+@img psu
 Most servers have **two PSUs**: if one fails, the other carries the load and you swap the broken one while the server runs. The **BMC** (iDRAC, iLO, IPMI) has its own network port: you can see the console, power cycle and mount an ISO from far away.
 
 @where psu bmc`,
@@ -129,7 +130,9 @@ dmidecode -t memory
 SATA disks can sit on a SAS controller. SAS disks cannot sit on a plain SATA port.`,
 `## Hot-swap bays
 @art front-panel
-Disks sit in **caddies** in the front bays and can be pulled while the server runs. An **amber** light marks a failed disk.`,
+Disks sit in **caddies** in the front bays and can be pulled while the server runs. An **amber** light marks a failed disk.
+
+@img caddy`,
 `## Which bay is sdc?
 Bay numbers and \`sdX\` names do not line up, and names can change at boot. Match the **serial number** printed on the disk.
 \`\`\`
@@ -159,10 +162,14 @@ total             690 W  × 1.25 = 863 W  → 1000 W PSU
 \`\`\`
 With two PSUs, **each one** must carry the whole server alone.`,
 `## Airflow
-Cold air goes in at the **front**, hot air out the **back**. Racks face the same way, in rows of cold and hot aisles. Keep blanking panels in empty slots, or hot air comes round to the front.`,
+Cold air goes in at the **front**, hot air out the **back**. Racks face the same way, in rows of cold and hot aisles. Keep blanking panels in empty slots, or hot air comes round to the front.
+
+@img cold-aisle hot-aisle`,
 `## Racks
 Height is counted in **U** (1.75 inch). A 1U server is thin, a 2U has more disks.
-Put the **heaviest gear at the bottom**: UPS and storage first, switches near the top where cables come in. A rack full at the top can tip over when you pull a server out on its rails.`],
+Put the **heaviest gear at the bottom**: UPS and storage first, switches near the top where cables come in. A rack full at the top can tip over when you pull a server out on its rails.
+
+@img rack-front rack-back`],
    quiz: [['Parts use 640 W. Keeping 25% headroom, what PSU size do you pick?', ['1000 W', '750 W', '650 W'], '640 × 1.25 = 800 W, so the next size up: 1000 W.'],
     ['A server has two 800 W PSUs. Can it use 1400 W?', ['No: each PSU must carry the whole load alone', 'Yes, they add up', 'Only at night'], 'Redundant PSUs back each other up: either one alone must be enough.'],
     ['Where does the UPS go in a rack?', ['At the bottom', 'At the top', 'In the middle'], 'It is the heaviest. Low weight keeps the rack stable.'],
@@ -184,7 +191,9 @@ efibootmgr
 \`\`\`
 lists them. Old **BIOS** mode boots from the first sector of the disk.`,
 `## The BMC saves trips
-From the BMC web page you can see the console, change the boot order, **mount an ISO as a virtual CD** and power cycle. No one needs to drive to the data centre with a USB stick.`],
+From the BMC web page you can see the console, change the boot order, **mount an ISO as a virtual CD** and power cycle. No one needs to drive to the data centre with a USB stick.
+
+@img rack-console`],
    quiz: [['The server beeps and stops before anything shows on screen. Where is the problem?', ['Hardware, found during POST', 'GRUB', 'systemd'], 'POST runs before the bootloader.'],
     ['You want to boot the installer ISO once. What is easiest?', ['The one-time boot menu, or the BMC virtual CD', 'Delete the RHEL boot entry', 'Reinstall the firmware'], 'One-time boot leaves the normal order alone.'],
     ['Which command lists the UEFI boot entries?', ['efibootmgr', 'grub2-mkconfig', 'systemctl get-default'], 'efibootmgr reads and changes the firmware boot entries.'],
