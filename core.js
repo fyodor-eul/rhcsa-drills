@@ -84,7 +84,8 @@ function tidy(p) {
   }
   return p;
 }
-const bare = s => typeof s === 'string' && s.length > 1 ? s.replace(/\/$/, '') : s;
+// ./logs, logs/ and logs are the same name; so are /etc//fstab and /etc/fstab.
+const bare = s => { if (typeof s !== 'string' || s.length < 2) return s; let t = s.replace(/\/{2,}/g, '/'); while (/^\.\/./.test(t)) t = t.slice(2); t = t.replace(/\/\.(?=\/|$)/g, '').replace(/(.)\/+$/, '$1'); return t === '' ? '.' : t };
 const eq = (e, g) => e instanceof RegExp ? typeof g === 'string' && e.test(g) : bare(e) === bare(g);
 // Returns 3 for a match, 2 for wrong arguments, 1 for wrong options, 0 for another command.
 function fit(x, p) {

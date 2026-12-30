@@ -47,7 +47,7 @@ form label{color:var(--red);font-weight:700}
 #acts button{font-size:14px}
 .note{color:var(--dim);font-size:13px;margin-top:16px}
 /* On a phone the page is a box above the keyboard, and the extra keys sit on top of the keyboard. */
-#kbar{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;gap:1px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;background:#242124;border-top:1px solid #242124}#kbar[hidden]{display:none}#kbar::-webkit-scrollbar{display:none}#kbar button{flex:1 0 auto;min-width:42px;min-height:44px;border:0;border-radius:0;background:none;padding:0 10px;font-size:17px;color:#d4be98}#kbar button:active{background:#3a3639}
+#kbar{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;gap:1px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;background:#242124;border-top:1px solid #242124}#kbar[hidden]{display:none}#kbar::-webkit-scrollbar{display:none}#kbar button{flex:1 0 auto;min-width:42px;min-height:44px;border:0;border-radius:0;background:none;padding:0 10px;font-size:17px;color:#d4be98}#kbar button:active{background:#3a3639}#kbar:not([hidden]){display:block;overflow:visible}#kr{display:flex;gap:1px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}#kr::-webkit-scrollbar,#nb::-webkit-scrollbar{display:none}#nb{display:flex;gap:6px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;padding:6px 8px;border-bottom:1px solid #2f2b2e}#nb:empty{display:none}#kbar #nb button{flex:none;min-width:0;min-height:34px;padding:0 12px;border:1px solid #3a3639;border-radius:8px;font-size:15px;background:#1e1b1e;color:#a9b665;white-space:nowrap}
 body.app{overflow:hidden}body.app>main{position:fixed;left:0;right:0;top:0;height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}body.app>#pn,body.app>#guide,body.app>#man,body.app>#ed{bottom:auto!important}body.app #keys,body.app #qk{display:none}
 #man,#guide,#pn,#ed{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:2}
 #man .bar,#guide .bar,#pn .bar,#ed .bar{position:sticky;top:0;background:var(--bg);display:flex;gap:8px;padding:8px 0}
@@ -113,6 +113,7 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <div id="em" aria-live="polite"></div><div class="row" id="ek"></div><div class="row"><button id="eman">man</button><button id="eans">Answer</button><button id="esave" class="pri">Save</button></div><pre id="es" hidden></pre></div></div>
 <div id="guide" hidden role="dialog" aria-label="Guide"><div class="in"><div class="bar"><button id="gback" aria-label="Back to topics" hidden>Back</button><input id="gfind" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="search the guide" aria-label="Search the guide"><button id="gclose">Close</button></div><div id="gp"></div></div></div>
 <script src="core.js"></script>
+<script src="names.js"></script>
 <script src="notes.js"></script>
 <script src="guide.js"></script>
 <script src="incidents.js"></script>
@@ -700,12 +701,17 @@ for(const b of document.querySelectorAll('.row button'))b.addEventListener('poin
 $('keys').onclick=e=>press(e.target.dataset.k,$('cmd'));
 // The page cannot add keys to the iPhone keyboard itself, so this bar follows its top edge.
 const KB=['Tab','↑','-','/',"'",'|','$','{','}','>','~','*','=','"','←','→','<','&','(',')','[',']','\\','#',':','_','^'];
-$('kbar').innerHTML=KB.map(k=>`<button type="button" tabindex="-1" data-k="${esc(k)}" aria-label="${{'↑':'Previous command','←':'Left','→':'Right'}[k]||esc(k)}">${esc(k)}</button>`).join('');
+$('kbar').innerHTML='<div id="nb" role="group" aria-label="Names"></div><div id="kr">'+KB.map(k=>`<button type="button" tabindex="-1" data-k="${esc(k)}" aria-label="${{'↑':'Previous command','←':'Left','→':'Right'}[k]||esc(k)}">${esc(k)}</button>`).join('')+'</div>';
+let NBC=[],NBK='';
+// The names row: names from the task, then files that match the word being typed.
+function nbUp(){const c=typing(),B=$('nb');if(!B)return;let Lc=[];if(c){const t=c.id==='qc'?L0()?.t:cur;if(t){let S2=null;try{S2=compSim()}catch{}Lc=NAMES.list(S2,t.t,t.s,c.value,c.selectionStart)}}const k=Lc.map(x=>x.r).join('\n');if(k===NBK)return;NBK=k;NBC=Lc;const h=$('kbar').offsetHeight;B.innerHTML=Lc.map((x,i)=>`<button type="button" tabindex="-1" data-n="${i}">${esc(x.l)}</button>`).join('');B.scrollLeft=0;if($('kbar').offsetHeight!==h)window.__dock?.()}
+const L0=()=>L?.q?L.q[L.at]:null;
+for(const e of['input','selectionchange','focusin','keyup'])document.addEventListener(e,()=>setTimeout(nbUp));
 const typing=()=>{const a=document.activeElement;return $('man').hidden&&$('guide').hidden&&(a===$('qc')||a===$('cmd')&&$('pn').hidden)?a:null};
 for(const e of['pointerdown','mousedown'])$('kbar').addEventListener(e,x=>x.preventDefault());
-$('kbar').onclick=e=>{const k=e.target.dataset.k,c=typing()||($('qc')||$('cmd'));if(!k)return;if(k==='←'||k==='→'){const p=Math.max(0,c.selectionStart+(k==='←'?-1:1));c.setSelectionRange(p,p);return c.focus()}press(k,c)};
+$('kbar').onclick=e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(n!==undefined){const c=typing()||($('qc')||$('cmd')),x=NBC[+n];if(!x)return;const r=NAMES.put(c.value,c.selectionStart,x);c.value=r.v;c.setSelectionRange(r.p,r.p);paint(c);c.focus();return nbUp()}const k=e.target.dataset.k,c=typing()||($('qc')||$('cmd'));if(!k)return;if(k==='←'||k==='→'){const p=Math.max(0,c.selectionStart+(k==='←'?-1:1));c.setSelectionRange(p,p);return c.focus()}press(k,c)};
 if(matchMedia('(pointer:coarse)').matches&&window.visualViewport&&window===window.top){
- const V=window.visualViewport,B=$('kbar');document.body.classList.add('app');let was=false;
+ const V=window.visualViewport,B=$('kbar');window.__dock=()=>dock();document.body.classList.add('app');let was=false;
  const dock=()=>{const kb=innerHeight-V.height>120,a=kb&&!document.body.classList.contains('tt')&&typing();B.hidden=!a;$('tabs').hidden=kb;const h=a?B.offsetHeight:0,t=kb?0:$('tabs').offsetHeight,y=V.offsetTop;document.documentElement.style.setProperty('--tabh',t+'px');
   for(const x of[document.querySelector('main'),$('pn'),$('guide'),$('man'),$('ed')]){x.style.height=V.height-h-(x.tagName==='MAIN'?0:t)+'px';x.style.bottom='auto';x.style.top='0';x.style.transform=y?`translateY(${y}px)`:''}
   B.style.transform=`translateY(${y+V.height-h}px)`;if(a&&!was){const f=a.closest('form');f.nextElementSibling.nextElementSibling?.scrollIntoView({block:'nearest'});f.scrollIntoView({block:'nearest'})}was=!!a};
