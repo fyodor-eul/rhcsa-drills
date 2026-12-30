@@ -44,7 +44,7 @@ const LDG = (() => {
   'perm2/A shared directory': () => perm('rwxrws---', 'root', 'devs', '', 'setgid (2770): new files here get the group devs'),
   'perm3/One more user, or one more group': () => grid([{ k: 'owner', c: ['mei  rwx'] }, { k: 'group', c: ['devs  r-x'] }, { k: 'ACL', c: [hl('user:ana  rw-')] }, { k: 'others', c: ['---'] }], 'an ACL gives one more user or group its own rights. ls -l shows a + at the end'),
   'archive/Two different jobs': () => chain(['many files', 'tar: one .tar', 'gzip: .tar.gz ✓'], [], 'tar packs, gzip makes it smaller. tar -czf does both'),
-  'archive/Compressing one file': () => grid([{ k: 'gzip', c: [{ f: .35, t: '.gz' }], rest: 'fast' }, { k: 'bzip2', c: [{ f: .28, t: '.bz2' }], rest: 'slower' }, { k: 'xz', c: [{ f: .22, t: '.xz', s: 'ok' }], rest: 'slowest, smallest' }], 'the bar is the size left of the same file'),
+  'archive2/Compressing one file': () => grid([{ k: 'gzip', c: [{ f: .35, t: '.gz' }], rest: 'fast' }, { k: 'bzip2', c: [{ f: .28, t: '.bz2' }], rest: 'slower' }, { k: 'xz', c: [{ f: .22, t: '.xz', s: 'ok' }], rest: 'slowest, smallest' }], 'the bar is the size left of the same file'),
   // ---- System
   'proc/Signals': () => grid([{ k: 'TERM 15', c: [ok('asks to stop: cleans up first ✓')] }, { k: 'HUP 1', c: ['reload the settings'] }, { k: 'KILL 9', c: [bad('stops at once, no clean-up ✗')] }], 'kill sends TERM unless you name another signal', 70),
   'proc/Nice values': () => grid([{ c: [hl('-20 first'), { t: '0 default', w: 1 }, { t: '19 last', w: 1 }], join: true }], 'lower nice gets the CPU first. Only root may go below 0'),
@@ -111,7 +111,7 @@ const LDG = (() => {
   'ssh2/Where settings live': () => grid([{ k: 'read 1st', c: [hl('sshd_config.d/01-mine.conf')] }, { k: '2nd', c: ['sshd_config.d/50-redhat.conf'] }, { k: 'last', c: ['sshd_config'] }], 'the first value sshd reads wins'),
   'ssh3/Reload safely': () => chain(['sshd -t ✓', 'reload', 'test a new login', 'close the old'], []),
   'nfs/Sharing a directory': () => chain(['server: /srv/share', 'network', 'client: /mnt/share']),
-  'nfs/autofs: mount when needed': () => chain(['cd /home/remote/mei', 'autofs', 'mounted ✓'], [], 'nothing is mounted until you open the name'),
+  'nfs3/autofs: mount when needed': () => chain(['cd /home/remote/mei', 'autofs', 'mounted ✓'], [], 'nothing is mounted until you open the name'),
   'selinux2/Every file has a label': () => se('httpd_t', 'httpd_sys_content_t', true, 'the policy says which process label may use which file label'),
   'selinux/Three modes': () => grid([{ k: 'enforcing', c: [ok('blocks and logs')] }, { k: 'permissive', c: ['only logs'] }, { k: 'disabled', c: [bad('off ✗')] }], 'setenforce 0 switches to permissive until reboot', 70),
   'selinux3/Which fix?': () => grid([{ k: 'file', c: ['restorecon: wrong label'] }, { k: 'port', c: ['semanage port: new port'] }, { k: 'feature', c: ['setsebool -P: allow it'] }]),
