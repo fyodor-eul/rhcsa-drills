@@ -4,14 +4,18 @@ const NAMES = (() => {
   const tok = s => String(s || '').match(/"[^"]*"|'[^']*'|\S+/g) || [];
   const unq = x => x.replace(/^["']|["']$/g, '');
   const trim = w => w.replace(/^[(“"'`]+/, '').replace(/[.,;:!?)”"'`]+$/, '');
-  const pathy = w => /^(\/|~\/|\.\/)[\w.@+\/-]*[\w\/]$/.test(w) && w.length > 1 || /^[A-Za-z_][\w-]+(\.[A-Za-z0-9]{1,5}){1,2}$/.test(w);
-  function fromTask(text, ans) {
-    const T = String(text || '').replace(/<[^>]+>/g, ' '), words = new Set(tok(T).map(trim)), out = [];
+  // A path, or a name with a file ending. Not a unit, a host name, a network or a port.
+  const pathy = w => {
+    if (/^(\/|~\/|\.\/)[\w.@+\/-]*[\w\/]$/.test(w) && w.length > 1) return !/^\/\d+$/.test(w);
+    return /^[A-Za-z_][\w-]+(\.[A-Za-z0-9]{1,5}){1,2}$/.test(w) && !/\.(service|timer|socket|target|mount|path|slice|scope|com|org|net|io)$/i.test(w);
+  };
+  const STOP = new Set(['system', 'systems', 'that', 'with', 'from', 'to', 'of', 'in', 'and', 'or', 'the', 'a', 'an', 'is', 'it', 'there', 'here', 'name', 'names', 'called', 'named', 'for', 'on', 'as', 'by', 'you', 'mode', 'owner', 'type', 'size', 'list', 'permissions']);
+  // Only file and directory names: paths, names with an ending, and names the task calls a file or directory.
+  function fromTask(text) {
+    const T = String(text || '').replace(/<[^>]+>/g, ' ').replace(/`/g, ''), out = [];
     const add = x => { if (x && x.length < 60 && !out.includes(x)) out.push(x) };
-    for (const line of String(ans || '').split(/\n|&&|\|\||;|\|/)) for (const a of tok(line.trim()).slice(1).map(unq)) {
-      if (a[0] === '-' && !a.includes('=')) continue; const v = a[0] === '-' ? a.slice(a.indexOf('=') + 1) : a; if (words.has(v) && !/^\d+$/.test(v)) add(v);
-    }
-    for (const w of words) if (pathy(w)) add(w);
+    for (const w of tok(T).map(trim)) if (pathy(w)) add(w);
+    for (const m of T.matchAll(/\b(?:file|files|directory|directories|folder|folders|dir|script|archive)\s+(?:called\s+|named\s+)?([A-Za-z_~.\/][\w.\/~-]*)/gi)) { const w = trim(m[1]); if (w && !STOP.has(w.toLowerCase())) add(w) }
     return out;
   }
   // The word that ends at the cursor, and whether it is where a command goes.
@@ -26,7 +30,7 @@ const NAMES = (() => {
   function list(S, text, ans, v, p) {
     const { w, first } = at(v, p), seen = new Set(tok(v)), out = [], has = new Set();
     const push = c => { const k = c.r.trim().replace(/(.)\/$/, '$1'); if (!has.has(k)) { has.add(k); out.push(c) } };
-    for (const n of fromTask(text, ans)) if (!seen.has(n) || n.startsWith(w) && w) if (!w || n.startsWith(w) && n !== w) push({ l: n, r: n + (n.endsWith('/') ? '' : ' ') });
+    for (const n of fromTask(text)) if (!seen.has(n) || n.startsWith(w) && w) if (!w || n.startsWith(w) && n !== w) push({ l: n, r: n + (n.endsWith('/') ? '' : ' ') });
     if (w && !first) for (const c of files(S, w)) push(c);
     return out.slice(0, 30);
   }
