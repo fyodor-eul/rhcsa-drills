@@ -168,7 +168,7 @@ class Sim {
     if (this.pending) { const f = this.pending; this.pending = null; const io = this.term(); this.code = f.fn(line, io) ?? 0; if (f.rest && !this.pending) this.list(f.rest, this.code); return this.out }
     if (line.trim()) { let l = line; const last = this.hist.at(-1) || ''; if (/(^|\s)!(!|\$)/.test(l)) { l = l.replace(/!!/g, () => last).replace(/!\$/g, () => last.trim().split(/\s+/).pop() || ''); this.out.push(l + '\n') } this.hist.push(l); line = l }
     let t; try { t = lex(line) } catch (e) { this.out.push('-bash: ' + e.message + '\n'); this.code = 2; return this.out }
-    if (t.length) this.list(t, 0); return this.out;
+    if (t.length) { this.list(t, this.last ?? 0); this.last = this.code } return this.out;
   }
   term() { return { in: null, tty: true, out: s => this.out.push(s), err: s => this.out.push(s), p: s => this.out.push(s + '\n'), e: s => this.out.push(s + '\n') } }
   list(t, code) {
