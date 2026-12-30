@@ -110,7 +110,7 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <div id="log" role="log"></div>
 <form id="f"><label for="cmd" id="ps">#</label><span class="wrap"><span class="mir" aria-hidden="true"></span><textarea id="cmd" rows="1" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="type the command"></textarea></span></form>
 <div class="row" id="keys"></div>
-<div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="bask">Copy</button><button id="run">Run</button></div>
+<div class="row" id="acts"><button id="bman">man</button><button id="bhint">Hint</button><button id="bans">Answer</button><button id="breset" hidden>Reset</button><button id="bask">Copy</button><button id="run">Run</button></div>
 <details class="note"><summary>How it works</summary>You are root. Most commands are marked, not executed. In Text tools, Performance, LVM, and VDO and Stratis, your line runs on a small practice server and the result is marked. When the prompt is +, type one line of the file it names. Run steps one at a time or join them with &amp;&amp;. You can also type man NAME, man -k WORD, learn, labs, incidents, progress, guide, hint, answer, retry, skip, clear, or ask followed by a question. Copy and ask put this task, your commands and your question on the clipboard, ready to paste into Claude. Manual pages here are short versions of the real ones.</details>
 </main>
 <nav id="tabs" aria-label="Sections"><span id="tpill" aria-hidden="true"></span><button id="bfeed" data-tab="bfeed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 9l4 3-4 3"/></svg><span>Feed</span></button><button id="bhome" data-tab="bhome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button id="bdrill" data-tab="bdrill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5 5-5 5M12 17h8"/></svg><span>Drills</span></button><button id="blearn" data-tab="blearn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span>Learn</span></button><button id="blab" data-tab="blab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg><span>Practice</span></button></nav>
@@ -219,7 +219,7 @@ live($('cmd'));addEventListener('resize',()=>{paint($('cmd'));$('qc')&&paint($('
 function say(s,c=''){const d=document.createElement('div');d.className=c==='cmd'?'':c;if(c==='cmd'||(!c&&s.startsWith('# ')))d.innerHTML=cmdHtml(s);else if(c==='out')d.innerHTML=hlOut(s);else d.textContent=s;$('log').append(d);if(c!=='ai')ev.push(s);return d}
 // Retry gives the same task once more. The answer is cleared away, and the score stays as it is.
 const retry=()=>{if(inc)return inc.req?undefined:incLoad(inc);load(cur,true);say('Once more, from memory.','dim');$('cmd').focus()};
-function load(t,re=false){again=re;if(typeof psReset!=='undefined')psReset();$('bans').textContent='Answer';$('req').hidden=true;ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').innerHTML=fmtTask(t.t);$('log').textContent='';$('run').textContent='Run';stat();ps()}
+function load(t,re=false){again=re;if(typeof psReset!=='undefined')psReset();$('breset').hidden=true;$('bans').textContent='Answer';$('req').hidden=true;ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').innerHTML=fmtTask(t.t);$('log').textContent='';$('run').textContent='Run';stat();ps()}
 // The prompt is # for a command and + for a line of a file.
 function ps(){if(inc){$('ps').textContent=S.edit?'+':'#';$('cmd').placeholder=inc.req?'type a command, or vim FILE':S.edit?'type a line of the file':'investigate, then fix';return}
  const x=!done&&cur.a.map((q,i)=>q[prog[i]]).find(x=>x?.line);$('ps').textContent=x?'+':'#';$('cmd').placeholder=x?'type a line of '+x.file:'type the command'}
@@ -701,7 +701,8 @@ function run(raw){
  if(inc)return runInc(s);
  LAST=s;const r=mark(cur,prog,s);
  r.forEach(x=>x.m&&say(x.m,x.k));
- if(!r.look&&r.some(x=>/bad|warn/.test(x.k)))miss++;
+ if(!r.look&&!r.step&&r.some(x=>/bad|warn/.test(x.k)))miss++;
+ $('breset').hidden=!(cur.run&&typeof PS!=='undefined'&&PS.task===cur&&PS.steps);
  ps();
  if(cur.a.some((q,i)=>prog[i]===q.length)){say('✓','ok');finish(!miss&&!help);ps()}
 }
@@ -737,7 +738,7 @@ if(matchMedia('(pointer:coarse)').matches&&window.visualViewport&&window===windo
 const go=()=>{const v=$('cmd').value;$('cmd').value='';run(v);if(['man','pn','guide','ed'].every(x=>$(x).hidden)){$('cmd').focus();$('acts').scrollIntoView({block:'nearest'});$('f').scrollIntoView({block:'nearest'})}};
 $('f').onsubmit=e=>{e.preventDefault();go()};$('run').onclick=go;
 $('cmd').onkeydown=arrows;
-$('bman').onclick=()=>{openMan();$('find').focus()};$('bhint').onclick=hint;$('bans').onclick=answer;
+$('bman').onclick=()=>{openMan();$('find').focus()};$('breset').onclick=()=>{if(typeof psReset!=='undefined')psReset();prog=cur.a.map(()=>0);$('breset').hidden=true;say('The server is back as it was at the start of this drill.','dim');$('cmd').focus()};$('bhint').onclick=hint;$('bans').onclick=answer;
 $('bask').onclick=()=>{const q=clean($('cmd').value).trim().replace(/^ask\b\s*/i,'');$('cmd').value='';if(q){hist.push('ask '+q);hi=hist.length}say('# ask'+(q?' '+q:''));ask(q)};
 $('find').oninput=e=>index(e.target.value);$('q').onclick=shut;
 $('page').onclick=e=>{const b=e.target.closest('[data-m]');if(b)page(b.dataset.m)};

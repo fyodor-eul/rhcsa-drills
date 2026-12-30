@@ -18,7 +18,7 @@ function looks(line) { let L; try { L = split(line) } catch { return false } ret
 // The practice server of the drill on screen. It is rebuilt each time from the commands that are kept:
 // looks, cd, and a right answer. A wrong command leaves no trace, so you can try again.
 let PS = { task: null, log: [] };
-const psFor = task => { if (PS.task !== task) PS = { task, log: task.cd ? ['cd ' + task.cd] : [] }; return PS }, psReset = () => { PS = { task: null, log: [] } };
+const psFor = task => { if (PS.task !== task) PS = { task, log: task.cd ? ['cd ' + task.cd] : [], looks: task.cd ? ['cd ' + task.cd] : [], steps: 0 }; return PS }, psReset = () => { PS = { task: null, log: [] } };
 const setupFor = task => S => { SAMPLE(S); for (const p of new Set((task.t.match(/(?<![\w.])\/[\w./-]*\w/g) || []))) if (!S.root.get(p) && !/^\/(proc|sys|dev)\b/.test(p)) { const q = p.split('/'); for (let i = 2; i < q.length; i++) { const d = q.slice(0, i).join('/'); if (!S.root.get(d)) S.root.set(d, { ...mkNode('d'), z: S.defLabel(d) }) } S.root.set(p, { ...mkNode(/\.\w+$/.test(p) && !/^\/(etc|srv|home|var|opt|mnt|data)\/?[\w-]*$/.test(p) || /^\/etc\/[^/]+$/.test(p) ? 'f' : 'd'), z: S.defLabel(p) }) } };
 // The practice server of a drill, after the commands in log.
 function simFor(task, log = []) { const S = new Sim({ setup: S => { setupFor(task)(S); if (task.disks) emptyDisks(S, task.disks[1], 20, task.disks[0]) }, after: (task.pre || task.fix) && (S => { for (const c of task.pre || []) { S.run(c); if (S.pending) S.run('y') } task.fix?.(S); S.fstabSeen = S.read('/etc/fstab'); S.hist = []; S.pending = null }), host: 'sample' }); for (const l of log) S.run(l); return S }
@@ -31,7 +31,7 @@ function runOn(task, log, line) {
 }
 const rowsFrom = b => { const r = [], L = b.out ? b.out.split('\n') : []; for (const l of L.slice(0, 20)) { const k = l.startsWith('-bash:') || b.errs.has(l) ? 'bad' : 'out'; r.at(-1)?.k === k ? r.at(-1).m += '\n' + l : r.push({ k, m: l }) } if (L.length > 20) r.push({ k: 'dim', m: `and ${L.length - 20} more lines` }); return r };
 const baseOf = (task, P) => { const k = P.log.join('\n'); if (P.bk !== k) { P.bk = k; P.base = runOn(task, P.log, 'true') } return P.base };
-function lookOn(task, line) { const P = psFor(task), b = runOn(task, P.log, line); if (b.tree === baseOf(task, P).tree) P.log.push(line); const r = rowsFrom(b); r.look = true; return r }
+function lookOn(task, line) { const P = psFor(task), b = runOn(task, P.log, line); if (b.tree === baseOf(task, P).tree) { P.log.push(line); P.looks.push(line) } const r = rowsFrom(b); r.look = true; return r }
 // Says in plain words how the result of the line differs from the result of the answer.
 const PACK = k => ({ TA: 'a plain tar archive', GZ: 'gzip', BZ: 'bzip2', XZ: 'xz', ZS: 'zstd', ZI: 'zip' }[k] || 'plain text'), BYTES = n => n === 1 ? '1 byte' : n + ' bytes', MODE = m => (m & 0o7777).toString(8).padStart(3, '0');
 function why(a, b) {
@@ -68,11 +68,16 @@ function why(a, b) {
   return W.slice(0, 4);
 }
 // The result of the line must be the result of the answer, on the same server.
+// Steps that worked are kept, so a task can be done in several commands. The answer is checked on the
+// server as it was before those steps; a command with an error leaves no trace.
 function runSame(task, line) {
-  const P = psFor(task), k = P.log.join('\n'), a = task.res?.k === k ? task.res : task.res = { ...runOn(task, P.log, task.s), k }, b = line.trim() === task.s ? a : runOn(task, P.log, line), ok = a.tree === b.tree && (a.cmp === b.cmp || ((!a.out || /^\s+adding/.test(a.out)) && !/cannot|rror|denied|No such/.test(b.out)));
-  const r = rowsFrom(b); if (ok) { P.log.push(line); r.ok = true; return r } const back = b.tree !== baseOf(task, P).tree;
+  const P = psFor(task), k = P.looks.join('\n'), a = task.res?.k === k ? task.res : task.res = { ...runOn(task, P.looks, task.s), k }, b = line.trim() === task.s && !P.steps ? a : runOn(task, P.log, line);
+  const clean = !b.errs?.size && !/cannot|rror|denied|No such|not found|nvalid|usage:/i.test(b.out);
+  const ok = a.tree === b.tree && (P.steps ? clean : a.cmp === b.cmp || ((!a.out || /^\s+adding/.test(a.out)) && !/cannot|rror|denied|No such/.test(b.out)));
+  const r = rowsFrom(b); if (ok) { P.log.push(line); r.ok = true; return r } const base = baseOf(task, P).tree, changed = b.tree !== base;
+  if (changed && clean && !(r.length && r.every(x => x.k === 'bad'))) { P.log.push(line); P.steps++; const w = why(a, b); r.push({ k: 'warn', m: 'Done. That worked, but the task is not finished yet' + (w.length ? ':\n' + w.map(x => '- ' + x).join('\n') : '.') }); r.push({ k: 'dim', m: 'Keep going from here, or tap Reset to start again.' }); r.step = true; return r }
   if (!(r.length && r.every(x => x.k === 'bad'))) { const w = a.tree === b.tree ? [] : why(a, b); r.push({ k: 'warn', m: (a.out === b.out || a.tree !== b.tree && w.length ? (w.length ? (b.out && a.out === b.out ? 'The output is right, but the result is not:\n' : 'It ran, but this is not the result:\n') + w.map(x => '- ' + x).join('\n') : (b.out && a.out === b.out ? 'The output is right, but ' : 'It ran, but ') + 'the files are not as they should be.') : b.out ? 'It ran, but this is not the result the task asks for.' : 'It ran, but it printed nothing.') }) }
-  if (back) r.push({ k: 'dim', m: 'Your files are back as they were, so you can try again.' }); return r;
+  if (changed) r.push({ k: 'dim', m: 'That had an error, so nothing was kept. The server is as it was before it.' }); return r;
 }
 {
 const A = (id, c, t, s, w, e = {}) => TASKS.push({ id, c, t, s, w, run: !e.alt, m: e.m, cd: e.cd, a: [s, ...(e.alt || [])].map(x => split(x).map(y => ({ ...parse(y), ok: e.ok || '' }))) });
