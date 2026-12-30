@@ -89,6 +89,15 @@ body.app{overflow:hidden}body.app>main{position:fixed;left:0;right:0;top:0;heigh
 input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-color:var(--dim);opacity:1}
 /* As a Home Screen app the page starts right under the status bar, where iOS blurs it. */
 @media (display-mode:standalone){:root{--tabh:80px}#tabs{padding-bottom:20px}main{padding-top:30px}#man .in,#guide .in,#pn .in,#ed .in{padding-top:0}#man .bar,#guide .bar,#pn .bar,#ed .bar{padding-top:28px}}
+/* Feed terminal boxes: bigger text, one line per line, swipe sideways when a line is long */
+.fpz,.fpre,.fbigt .fpz,.fbigt .fpre,.fbd .fpz{font-size:15px;line-height:1.55;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.fpz::-webkit-scrollbar,.fpre::-webkit-scrollbar{display:none}
+.fpz{display:grid;grid-template-columns:minmax(max-content,1fr)}
+.fpz .ps,.fpz .ps.tab{min-width:0;overflow:visible}
+.fpz .pc,.fpz .po,.fpz .pnote,.fpre,.fpre.fwrap{white-space:pre!important;overflow-wrap:normal!important;word-break:normal}
+.fpz .ps .pc,.fpz .ps .po,.fpz .ps .pnote,.fpz .ps.tab .pc,.fpz .ps.tab .po{width:auto!important;min-width:100%}
+.fpz .phint{justify-self:start;position:sticky;left:8px;margin:0 8px 6px}
+.fpz.more,.fpre.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),rgba(0,0,0,.3));mask-image:linear-gradient(to right,#000 calc(100% - 32px),rgba(0,0,0,.3))}
 </style></head><body>
 <main>
 <button id="upd" hidden style="width:100%;margin-bottom:10px;border-color:var(--ok);color:var(--ok)">Update ready, tap to reload</button>
@@ -733,4 +742,8 @@ next();
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)$('upd').hidden=false});navigator.serviceWorker.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});$('upd').onclick=()=>location.reload()}
 accent();setTimeout(()=>$('tabs').classList.add('ready'),300);ring();if(!(typeof hot!=='undefined'&&hot?.data?.id))FEED.open();
-}</script><script>document.addEventListener('click',e=>{const z=e.target.closest('.lsrv [data-gt]');if(z){const w=z.closest('.lsrv');w.querySelectorAll('.gsel').forEach(x=>x.classList.remove('gsel'));z.classList.add('gsel');const [n,t]=GAMES.SRV[z.dataset.gt];w.querySelector('.dpart').innerHTML='<b>'+n+'</b>: '+t;return}const b=e.target.closest('.lstep .lsb');if(b){const w=b.closest('.lstep'),n=LDG.REQ.length,i=Math.max(0,Math.min(n-1,+w.dataset.i+ +b.dataset.d));w.dataset.i=i;w.querySelector('.lsv').innerHTML=LDG.steps(i);w.querySelector('[data-d="1"]').textContent=i===n-1?'Done':'Next step'}});</script></body></html>
+}</script><script>document.addEventListener('click',e=>{const z=e.target.closest('.lsrv [data-gt]');if(z){const w=z.closest('.lsrv');w.querySelectorAll('.gsel').forEach(x=>x.classList.remove('gsel'));z.classList.add('gsel');const [n,t]=GAMES.SRV[z.dataset.gt];w.querySelector('.dpart').innerHTML='<b>'+n+'</b>: '+t;return}const b=e.target.closest('.lstep .lsb');if(b){const w=b.closest('.lstep'),n=LDG.REQ.length,i=Math.max(0,Math.min(n-1,+w.dataset.i+ +b.dataset.d));w.dataset.i=i;w.querySelector('.lsv').innerHTML=LDG.steps(i);w.querySelector('[data-d="1"]').textContent=i===n-1?'Done':'Next step'}});</script><script>
+// A soft fade on the right of a terminal box while there is more to see.
+(()=>{const up=e=>e.classList.toggle('more',e.scrollLeft+e.clientWidth<e.scrollWidth-2);const all=()=>document.querySelectorAll('.fpz,.fpre').forEach(up);let t=0;new MutationObserver(()=>{cancelAnimationFrame(t);t=requestAnimationFrame(all)}).observe(document.body,{childList:true,subtree:true});addEventListener('scroll',e=>{const x=e.target;if(x.matches?.('.fpz,.fpre'))up(x)},true);addEventListener('resize',all)})();
+</script>
+</body></html>
