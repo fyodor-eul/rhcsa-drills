@@ -222,7 +222,7 @@ const retry=()=>{if(inc)return inc.req?undefined:incLoad(inc);load(cur,true);say
 function load(t,re=false){again=re;if(typeof psReset!=='undefined')psReset();$('breset').hidden=true;$('bans').textContent='Answer';$('req').hidden=true;ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').innerHTML=fmtTask(t.t);$('log').textContent='';$('run').textContent='Run';stat();ps()}
 // The prompt is # for a command and + for a line of a file.
 function ps(){if(inc){$('ps').textContent=S.edit?'+':'#';$('cmd').placeholder=inc.req?'type a command, or vim FILE':S.edit?'type a line of the file':'investigate, then fix';return}
- const x=!done&&cur.a.map((q,i)=>q[prog[i]]).find(x=>x?.line);$('ps').textContent=x?'+':'#';$('cmd').placeholder=x?'type a line of '+x.file:'type the command'}
+ const x=!done&&cur.a.map((q,i)=>q[prog[i]]).find(x=>x?.line);$('ps').textContent=x?'+':'#';$('cmd').placeholder=x?'type a line of the file':'type the command'}
 function next(){
  inc=null;S=null;newSet();let note='';
  if($('topic').value===SET&&!left().length){$('topic').value=ALL;note="Today's set is done. This is extra practice."}
