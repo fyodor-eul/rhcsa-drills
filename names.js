@@ -23,7 +23,7 @@ const NAMES = (() => {
   const ips = text => [...new Set([...String(text || '').replace(/<[^>]+>/g, ' ').matchAll(/(?<![\w.-])(\d{1,3}(?:\.\d{1,3}){3})(\/\d{1,2}(?!\d))?(?![\w-]|\.\d)/g)].filter(m => m[1].split('.').every(n => +n < 256)).map(m => m[0]))];
   // An address can follow user@ or http://, and gets no space after it, so : or / can come next.
   function addrs(text, v, w) {
-    const k = Math.max(w.lastIndexOf('@'), w.lastIndexOf('//') + 1) + 1, part = w.slice(k), used = new Set(ips(v.replace(/[@"'=]/g, ' ')));
+    const i2 = w.lastIndexOf('//'), k = Math.max(w.lastIndexOf('@') + 1, i2 < 0 ? 0 : i2 + 2), part = w.slice(k), used = new Set(ips(v.replace(/[@"'=]/g, ' ')));
     return ips(text).filter(n => n !== part && n.startsWith(part) && !used.has(n)).map(n => ({ l: n, r: w.slice(0, k) + n, ip: true }));
   }
   // The word that ends at the cursor, and whether it is where a command goes.
@@ -41,10 +41,15 @@ const NAMES = (() => {
     for (const n of fromTask(text)) if (!seen.has(n) || n.startsWith(w) && w) if (!w || n.startsWith(w) && n !== w) push({ l: n, r: n + (n.endsWith('/') ? '' : ' ') });
     for (const c of addrs(text, v, w)) push(c);
     if (w && !first) for (const c of files(S, w)) push(c);
+    // The task's own names always stay in the row, so it does not jump while you type.
+    // The ones that match the word come first and are marked; the others go in after the cursor.
+    if (w) out.forEach(c => { c.m = 1 });
+    for (const n of [...fromTask(text), ...ips(text)]) if (!out.some(c => c.l === n)) push({ l: n, r: n + (n.endsWith('/') ? '' : ' '), add: 1, ip: /^\d/.test(n) });
     return out.slice(0, 30);
   }
   // Puts a chip in: it replaces the word being typed, or goes in at the cursor.
   function put(v, p, c) {
+    if (c.add) { const a = v.slice(0, p), rest = v.slice(p), sp = a && !/\s$/.test(a) ? ' ' : '', r = /^\s/.test(rest) ? c.r.trimEnd() : c.r; return { v: a + sp + r + rest, p: (a + sp + r).length } }
     const { w } = at(v, p); let a = v.slice(0, p - w.length), r = c.r;
     if (!w && a && !/\s$/.test(a) && !(c.ip && /=["']?$/.test(a))) a += ' ';
     const rest = v.slice(p); if (/^\s/.test(rest) && r.endsWith(' ')) r = r.trimEnd();
