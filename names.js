@@ -10,7 +10,7 @@ const NAMES = (() => {
     if (/^(\/|~\/|\.\/)[\w.@+\/-]*[\w\/]$/.test(w) && w.length > 1) return !/^\/\d+$/.test(w);
     return /^[A-Za-z_][\w-]+(\.[A-Za-z0-9]{1,5}){1,2}$/.test(w) && !/\.(service|timer|socket|target|mount|path|slice|scope|com|org|net|io)$/i.test(w);
   };
-  const STOP = new Set(['system', 'systems', 'that', 'with', 'from', 'to', 'of', 'in', 'and', 'or', 'the', 'a', 'an', 'is', 'it', 'there', 'here', 'name', 'names', 'called', 'named', 'for', 'on', 'as', 'by', 'you', 'mode', 'owner', 'type', 'size', 'list', 'permissions']);
+  const STOP = new Set(['system', 'systems', 'that', 'with', 'from', 'to', 'of', 'in', 'and', 'or', 'the', 'a', 'an', 'is', 'it', 'there', 'here', 'name', 'names', 'called', 'named', 'for', 'on', 'as', 'by', 'you', 'mode', 'owner', 'type', 'size', 'list', 'permissions', 'once', 'larger', 'smaller', 'bigger', 'under', 'over', 'open', 'older', 'newer', 'owned', 'which', 'still', 'they', 'are', 'must', 'can', 'will', 'server', 'keeps', 'at', 'here', 'gets', 'has', 'is', 'live', 'back', 'come', 'first', 'without', 'service', 'before', 'after', 'last', 'again', 'only', 'then']);
   // Only file and directory names: paths, names with an ending, and names the task calls a file or directory.
   function fromTask(text) {
     const T = String(text || '').replace(/<[^>]+>/g, ' ').replace(/`/g, ''), out = [];
