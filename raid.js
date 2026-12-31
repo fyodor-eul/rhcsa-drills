@@ -10,7 +10,7 @@ const named = (S, p) => live(S).find(m => '/dev/' + m.name === p);
 const cuu = m => m.uuid.replace(/-/g, '').padEnd(32, '0').slice(0, 32).match(/.{8}/g).join(':');
 const ctime = t => { const d = new Date(t); return `${DOW[d.getDay()]} ${MON[d.getMonth()]} ${lpad(d.getDate(), 2)} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${d.getFullYear()}` };
 // Where a disk or partition is: its path, and its major and minor numbers.
-const where = (S, c) => { for (const [i, d] of S.disks.entries()) { const maj = S.hw ? 8 : 252; if (d === c) return { path: '/dev/' + d.name, maj, min: i * 16, d }; for (const p of d.parts) if (p === c) return { path: `/dev/${d.name}${p.n}`, maj, min: i * 16 + p.n, d } } return { path: '?', maj: 0, min: 0 } };
+const where = (S, c) => { for (const [i, d] of S.disks.entries()) { const maj = S.hw ? 8 : 252; if (d === c) return { path: '/dev/' + d.name, maj, min: i * 16, d }; for (const p of d.parts) if (p === c) return { path: `/dev/${pn(d, p.n)}`, maj, min: i * 16 + p.n, d } } return { path: '?', maj: 0, min: 0 } };
 const pth = (S, x) => where(S, x.c).path, short = (S, x) => pth(S, x).slice(5);
 const act = m => m.mem.filter(x => x.st === 'active'), prog = m => m.sync ? Math.min(1, (now() - m.sync.t0) / m.sync.dur) : 1;
 const lvName = m => 'raid' + m.lv, minor = m => +m.name.slice(2) || 0;
