@@ -1,4 +1,5 @@
 // Name chips: tap a file or directory name instead of typing it.
+// Also the IP addresses in the task.
 // From the task's own words, and from the files that match the word being typed.
 const NAMES = (() => {
   const tok = s => String(s || '').match(/"[^"]*"|'[^']*'|\S+/g) || [];
@@ -18,6 +19,13 @@ const NAMES = (() => {
     for (const m of T.matchAll(/\b(?:file|files|directory|directories|folder|folders|dir|script|archive)\s+(?:called\s+|named\s+)?([A-Za-z_~.\/][\w.\/~-]*)/gi)) { const w = trim(m[1]); if (w && !STOP.has(w.toLowerCase())) add(w) }
     return out;
   }
+  // IP addresses and networks the task names.
+  const ips = text => [...new Set([...String(text || '').replace(/<[^>]+>/g, ' ').matchAll(/(?<![\w.-])(\d{1,3}(?:\.\d{1,3}){3})(\/\d{1,2}(?!\d))?(?![\w-]|\.\d)/g)].filter(m => m[1].split('.').every(n => +n < 256)).map(m => m[0]))];
+  // An address can follow user@ or http://, and gets no space after it, so : or / can come next.
+  function addrs(text, v, w) {
+    const k = Math.max(w.lastIndexOf('@'), w.lastIndexOf('//') + 1) + 1, part = w.slice(k), used = new Set(ips(v.replace(/[@"'=]/g, ' ')));
+    return ips(text).filter(n => n !== part && n.startsWith(part) && !used.has(n)).map(n => ({ l: n, r: w.slice(0, k) + n, ip: true }));
+  }
   // The word that ends at the cursor, and whether it is where a command goes.
   const at = (v, p) => { const b = v.slice(0, p), w = b.match(/(?:[^\s|;&<>="']|\\ )*$/)[0], head = b.slice(0, b.length - w.length); return { w, head, first: /(^|[|;&]\s*|\bsudo\s+)$/.test(head) } };
   function files(S, w) {
@@ -31,13 +39,14 @@ const NAMES = (() => {
     const { w, first } = at(v, p), seen = new Set(tok(v)), out = [], has = new Set();
     const push = c => { const k = c.r.trim().replace(/(.)\/$/, '$1'); if (!has.has(k)) { has.add(k); out.push(c) } };
     for (const n of fromTask(text)) if (!seen.has(n) || n.startsWith(w) && w) if (!w || n.startsWith(w) && n !== w) push({ l: n, r: n + (n.endsWith('/') ? '' : ' ') });
+    for (const c of addrs(text, v, w)) push(c);
     if (w && !first) for (const c of files(S, w)) push(c);
     return out.slice(0, 30);
   }
   // Puts a chip in: it replaces the word being typed, or goes in at the cursor.
   function put(v, p, c) {
     const { w } = at(v, p); let a = v.slice(0, p - w.length), r = c.r;
-    if (!w && a && !/\s$/.test(a)) a += ' ';
+    if (!w && a && !/\s$/.test(a) && !(c.ip && /=["']?$/.test(a))) a += ' ';
     const rest = v.slice(p); if (/^\s/.test(rest) && r.endsWith(' ')) r = r.trimEnd();
     return { v: a + r + rest, p: (a + r).length };
   }
