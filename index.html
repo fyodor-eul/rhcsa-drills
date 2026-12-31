@@ -220,7 +220,7 @@ live($('cmd'));addEventListener('resize',()=>{paint($('cmd'));$('qc')&&paint($('
 function say(s,c=''){const d=document.createElement('div');d.className=c==='cmd'?'':c;if(c==='cmd'||(!c&&s.startsWith('# ')))d.innerHTML=cmdHtml(s);else if(c==='out')d.innerHTML=hlOut(s);else d.textContent=s;$('log').append(d);if(c!=='ai')ev.push(s);return d}
 // Retry gives the same task once more. The answer is cleared away, and the score stays as it is.
 const retry=()=>{if(inc)return inc.req?undefined:incLoad(inc);load(cur,true);say('Once more, from memory.','dim');$('cmd').focus()};
-function load(t,re=false){again=re;if(typeof psReset!=='undefined')psReset();$('breset').hidden=true;$('bans').textContent='Answer';$('req').hidden=true;ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').innerHTML=fmtTask(t.t);$('log').textContent='';$('run').textContent='Run';stat();ps()}
+function load(t,re=false){inc=null;S=null;again=re;if(typeof psReset!=='undefined')psReset();$('breset').hidden=true;$('bans').textContent='Answer';$('req').hidden=true;ev=[];chat=[];cur=t;prog=t.a.map(()=>0);miss=0;help=false;done=false;hints=0;$('task').innerHTML=fmtTask(t.t);$('log').textContent='';$('run').textContent='Run';stat();ps()}
 // The prompt is # for a command and + for a line of a file.
 function ps(){if(inc){$('ps').textContent=S.edit?'+':'#';$('cmd').placeholder=inc.req?'type a command, or vim FILE':S.edit?'type a line of the file':'investigate, then fix';return}
  const x=!done&&cur.a.map((q,i)=>q[prog[i]]).find(x=>x?.line);$('ps').textContent=x?'+':'#';$('cmd').placeholder=x?'type a line of the file':'type the command'}
@@ -290,8 +290,8 @@ async function ask(q){
  say('Copied. Paste it into a Claude chat.','ok');
 }
 // ---------- Incidents
-function incLoad(i){inc=i;S=incStart(i);t0=Date.now();INCN=0;
- load({id:i.id,c:'Incident',t:i.t+'\n',s:incSolution(i),w:i.w,a:[[]]});$('task').innerHTML=fmtTask(i.t);
+function incLoad(i){load({id:i.id,c:'Incident',t:i.t+'\n',s:incSolution(i),w:i.w,a:[[]]});
+ inc=i;S=incStart(i);t0=Date.now();INCN=0;ps();stat();$('task').innerHTML=fmtTask(i.t);
  say(i.text);if(once('incopen'))say('You are root on '+i.host+'. Investigate first: looking around costs nothing. Then fix it and prove it works. Type skip to leave.','dim');$('cmd').focus()}
 function runInc(s){const r=inc.req?labRun(inc,S,s):incRun(inc,S,s);miss=S.bad;r.forEach(x=>say(x.m,x.k));if(inc.req){reqs();keep();if(S.edit&&!S.solved)return edOpen()}stat();ps();
  if(!S.solved)return;
