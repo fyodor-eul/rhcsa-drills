@@ -75,7 +75,7 @@ function openTerm(c) {
   if (DS) {
     const X = T.querySelector('#th .tex'); if (X) { X.textContent = '✕'; X.setAttribute('aria-label', 'Exit') }
     if (!lab.free) {
-      const open = localStorage.getItem('sf-dcard') === '1', grp = lab.d ? esc(lab.d) + ' lab' : 'Lab';
+      const open = localStorage.getItem('sf-dcard') === '1', grp = lab.d ? esc(lab.d.replace(/\s*\([^)]*\)$/, '')) + ' lab' : 'Lab';
       q('tpl').insertAdjacentHTML('afterend', `<div id="dcard"><button type="button" id="dtog" aria-expanded="${open}"><b>${grp}</b><span><i id="dtm"></i><span class="dch" aria-hidden="true">${open ? '⌃' : '⌄'}</span></span></button><div class="dr2"><div class="dbar"><i id="dbi"></i></div><span id="dcn"></span></div><ul id="dls" class="jc"${open ? '' : ' hidden'}></ul></div><div id="dtask">${chips(lab.text.split('\n')[0])}</div>`);
       q('dtog').onclick = () => { const L = q('dls'), o = L.hidden; L.hidden = !o; q('dtog').setAttribute('aria-expanded', o); q('dtog').querySelector('.dch').textContent = o ? '⌃' : '⌄'; try { localStorage.setItem('sf-dcard', o ? '1' : '0') } catch {} };
       q('dtask').onclick = () => { const b = nav('task'); b && b.click() };
