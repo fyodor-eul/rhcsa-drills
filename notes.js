@@ -19,7 +19,7 @@ Object.assign(DEF, {
   logrotate: { l: { force: 'f' } }, exportfs: {}, showmount: { l: { exports: 'e' } },
   'subscription-manager': { lv: ['enable', 'disable'] }, rpm: { l: { query: 'q', file: 'f', configfiles: 'c', install: 'i', erase: 'e', all: 'a', info: 'i', docfiles: 'd', requires: 'R', list: 'l' } },
   ss: { l: { tcp: 't', udp: 'u', listening: 'l', numeric: 'n', processes: 'p', extended: 'e' } }, netstat: {}, lsof: {},
-  'firewall-cmd': { lv: ['add-service', 'remove-service', 'add-port', 'remove-port', 'zone', 'add-source', 'remove-source', 'change-interface', 'set-default-zone', 'new-zone', 'add-icmp-block', 'remove-icmp-block'] },
+  'firewall-cmd': { lv: ['add-service', 'remove-service', 'add-port', 'remove-port', 'zone', 'add-source', 'remove-source', 'change-interface', 'set-default-zone', 'new-zone', 'add-icmp-block', 'remove-icmp-block', 'policy', 'new-policy', 'delete-policy', 'add-ingress-zone', 'remove-ingress-zone', 'add-egress-zone', 'remove-egress-zone', 'set-target', 'info-policy', 'info-zone'] },
   'podman run': { v: 'pevw', l: { name: 'name', detach: 'd', publish: 'p', volume: 'v', env: 'e', interactive: 'i', tty: 't' }, lv: ['name', 'env-file', 'pod'] },
   'podman build': { v: 'tf', l: { tag: 't', file: 'f' } }, 'podman generate': { v: 'n', l: { name: 'n', files: 'f' } },
   podman: { l: { all: 'a', force: 'f', interactive: 'i', tty: 't' }, lv: ['format', 'name'] }, chronyc: {}, touch: {},
@@ -447,6 +447,14 @@ M('free', 'show memory and swap use', 'free [options]', '-h :: readable units\n-
 
 // ---------- Smaller items from the notes
 Object.assign(DEF, { curl: { v: 'o', l: { output: 'o' } }, su: {}, ip: {} });
+A('w27', 'Firewall', 'Create a new policy named lanToWan, saved for good.', 'firewall-cmd --permanent --new-policy=lanToWan', 'A policy filters traffic that passes through the server. It can only be made with --permanent.');
+A('w28', 'Firewall', 'Saved for good: policy lanToWan takes traffic coming from zone internal.', 'firewall-cmd --permanent --policy=lanToWan --add-ingress-zone=internal', 'ingress is where the traffic comes from.');
+A('w29', 'Firewall', 'Saved for good: policy lanToWan sends that traffic to zone public.', 'firewall-cmd --permanent --policy=lanToWan --add-egress-zone=public', 'egress is where it goes.');
+A('w30', 'Firewall', 'Saved for good: policy lanToWan lets its traffic through.', 'firewall-cmd --permanent --policy=lanToWan --set-target=ACCEPT', 'A new policy has the target CONTINUE, which decides nothing.');
+A('w31', 'Firewall', 'Saved for good: policy lanToWan hides the inside addresses behind the server (NAT).', 'firewall-cmd --permanent --policy=lanToWan --add-masquerade', 'Replies then come back to the server, which hands them on.');
+A('w32', 'Firewall', 'Show everything about the policy lanToWan.', 'firewall-cmd --info-policy=lanToWan', 'Zones, target and masquerade in one view. --get-policies lists the names.', { alt: ['firewall-cmd --permanent --info-policy=lanToWan', 'firewall-cmd --policy=lanToWan --list-all'] });
+A('w33', 'Firewall', 'Turn on IPv4 forwarding now. A reboot may undo it.', 'sysctl -w net.ipv4.ip_forward=1', 'To keep it, put the line in a file in /etc/sysctl.d.', { alt: ['sysctl net.ipv4.ip_forward=1'] });
+A('w34', 'Firewall', 'Show whether the server passes IPv4 packets on.', 'sysctl net.ipv4.ip_forward', '1 means it forwards. cat /proc/sys/net/ipv4/ip_forward shows the same.', { alt: ['cat /proc/sys/net/ipv4/ip_forward', 'sysctl -n net.ipv4.ip_forward'] });
 A('w23', 'Firewall', 'List only the services allowed in the default zone.', 'firewall-cmd --list-services', '--list-ports shows opened ports. --get-services lists every service name firewalld knows.');
 A('w24', 'Firewall', 'List only the ports opened in the default zone.', 'firewall-cmd --list-ports', 'A port allowed through a service does not appear here.');
 A('w25', 'Firewall', 'Permanently stop blocking ping requests (echo-request) and apply it now.', reload('--remove-icmp-block=echo-request'), 'It is the reverse of --add-icmp-block.', W('--remove-icmp-block=echo-request'));

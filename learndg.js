@@ -129,6 +129,9 @@ const LDG = (() => {
   'hw7/From power on to Linux': () => chain(['POST', 'UEFI', 'GRUB', 'kernel', 'systemd ✓'], [], 'a fault at each step looks different'),
   'hw7/Boot order': () => grid([{ c: [ok('1 disk'), '2 network PXE', '3 USB'], join: true }], 'one-time boot (often F11) changes it once'),
   'hw7/The BMC saves trips': () => chain(['your laptop', 'MGMT port', 'BMC ✓', 'server, even off']),
+  'fw3/Zone or policy': () => grid([{ k: 'zone', c: ['internet', ok('the server')], join: true }, { k: 'policy', c: ['zone A', hl('the server'), 'zone B'], join: true }], 'a zone: traffic to the server. A policy: traffic through it'),
+  'fw3/The way of one packet': () => chain(['phone 10.66.0.2', 'awg0: wireguard', 'wgToWan ✓', 'NAT: 203.0.113.10', 'enp1s0: public'], [], 'masquerade lets the reply find its way back'),
+  'fw3/Two things must be on': () => grid([{ c: [ok('ip_forward = 1'), ok('policy + masquerade')], join: true }], 'the kernel passes packets on; the firewall lets them out'),
   'hw8/What is in it?': () => grid([{ k: 'CPU', c: ['lscpu'], h: 18 }, { k: 'PCIe', c: ['lspci'], h: 18 }, { k: 'disks', c: ['lsblk'], h: 18 }, { k: 'memory', c: ['dmidecode -t memory'], h: 18 }, { k: 'USB', c: ['lsusb'], h: 18 }]),
  };
  const f = k => { try { return D[k]?.() || '' } catch (e) { return '' } };

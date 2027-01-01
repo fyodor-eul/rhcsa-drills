@@ -192,14 +192,86 @@ const ip0 = CMD.ip; CMD.ip = function (a, io, n) { const D = this.awg || {}, nam
 
 Object.assign(MAN, {
   awg: ['configure AmneziaWG interfaces (a WireGuard fork that hides from DPI)', 'awg <show|showconf|set|setconf|syncconf|genkey|pubkey> [ARGS]', 'genkey :: print a new private key (save it with umask 077)\npubkey :: read a private key on stdin, print its public key: awg pubkey < FILE\nshow [IFACE] :: the running interface, its peers and their last handshake\nshowconf IFACE :: the running config\nsyncconf IFACE FILE :: apply FILE without dropping connected peers\nsetconf IFACE FILE :: apply FILE and start every peer again\nset IFACE peer KEY allowed-ips IP/32 :: add or change one peer live', 'awg syncconf awg0 <(awg-quick strip awg0)', 'awg-quick'],
-  'awg-quick': ['set up an AmneziaWG interface from a config file', 'awg-quick <up|down|strip> IFACE', `up IFACE :: read ${AWG}/IFACE.conf, create the interface, add the address\ndown IFACE :: remove it\nstrip IFACE :: print the config without the awg-quick lines (Address, DNS...), for awg syncconf\nAt boot: systemctl enable --now awg-quick@IFACE`, 'awg-quick strip awg0', 'awg'],
+  'awg-quick': ['set up an AmneziaWG interface from a config file', 'awg-quick <up|down|strip> IFACE', `up IFACE :: read ${AWG}/IFACE.conf, create the interface, add the address\ndown IFACE :: remove it\nstrip IFACE :: print the config without the awg-quick lines (Address, DNS...), for awg syncconf\nat boot :: systemctl enable --now awg-quick@IFACE`, 'awg-quick strip awg0', 'awg'],
   sysctl: ['read and set kernel settings at runtime', 'sysctl [-w] KEY[=VALUE] | -p [FILE] | --system | -a', 'KEY :: show the value, like net.ipv4.ip_forward\n-w KEY=VALUE :: set it now (gone after a reboot)\n-n :: print only the value\n-p FILE :: load the settings in FILE\n--system :: load every file in /etc/sysctl.d and /etc/sysctl.conf, as at boot\n-a :: show all', "echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-forward.conf; sysctl --system", 'sysctl.d'],
-  'sysctl.d': ['kernel settings loaded at boot', '/etc/sysctl.d/NAME.conf', 'KEY = VALUE :: one setting per line\n# :: a comment\nFiles load in name order, so 99- comes last and wins.', 'net.ipv4.ip_forward = 1', 'sysctl'],
+  'sysctl.d': ['kernel settings loaded at boot', '/etc/sysctl.d/NAME.conf', 'KEY = VALUE :: one setting per line\n# :: a comment\nload order :: files load in name order, so 99- comes last and wins', 'net.ipv4.ip_forward = 1', 'sysctl'],
   umask: ['the permissions new files do not get', 'umask [MODE]', 'MODE :: such as 077: new files 600, new directories 700\n(no MODE) :: show the current mask, usually 0022\n-S :: show it as letters\n(umask 077; CMD) :: only for CMD, in a subshell', '(umask 077; awg genkey > /etc/wireguard/server.key)', 'chmod'],
   qrencode: ['make a QR code from text', 'qrencode [-t ansiutf8 | -o FILE.png] [TEXT] < FILE', '-t ansiutf8 :: draw it in the terminal\n-o FILE.png :: write a picture\nNo TEXT :: read from stdin', 'qrencode -t ansiutf8 < /root/phone.conf', 'awg'],
   tcpdump: ['watch network packets', 'tcpdump [-n] [-i IFACE] [-c COUNT] [FILTER]', '-i IFACE :: the card to watch, like enp1s0\n-n :: show numbers, not names\n-c N :: stop after N packets\nudp port 443 :: a filter: only these packets', 'tcpdump -ni enp1s0 udp port 443', 'ip'],
 });
 })();
+
+// ---- man page examples
+if (typeof MX === 'function') {
+MX('firewall-cmd', [
+  ['firewall-cmd --state', 'is firewalld running?'],
+  ['firewall-cmd --list-all', 'every rule of the default zone'],
+  ['firewall-cmd --get-active-zones', 'the zones in use, with their cards and sources'],
+  ['firewall-cmd --permanent --add-service=http', 'allow a service, saved'],
+  ['firewall-cmd --permanent --add-port=8443/tcp', 'open a port, saved'],
+  ['firewall-cmd --reload', 'make the saved rules active'],
+  ['firewall-cmd --permanent --zone=internal --add-source=192.168.100.0/24', 'these addresses use zone internal'],
+  ['firewall-cmd --permanent --new-zone=wireguard', 'a new zone (only with --permanent)'],
+  ["firewall-cmd --permanent --add-rich-rule='rule family=\"ipv4\" source address=\"10.0.0.66\" service name=\"ssh\" reject'", 'refuse ssh from one address'],
+  ['firewall-cmd --permanent --new-policy=officeOut', 'a policy: rules for traffic through the server'],
+  ['firewall-cmd --permanent --policy=officeOut --add-ingress-zone=internal', 'traffic that comes from zone internal'],
+  ['firewall-cmd --permanent --policy=officeOut --add-egress-zone=public', 'and goes to zone public'],
+  ['firewall-cmd --permanent --policy=officeOut --set-target=ACCEPT', 'let it through'],
+  ['firewall-cmd --permanent --policy=officeOut --add-masquerade', 'NAT: the server\'s address on the way out'],
+  ['firewall-cmd --info-policy=officeOut', 'everything about one policy'],
+  ['firewall-cmd --runtime-to-permanent', 'save the rules you tested without --permanent'],
+  ['firewall-cmd --list-services', 'only the allowed services'],
+  ['firewall-cmd --list-ports', 'only the opened ports'],
+  ['firewall-cmd --get-services', 'every service name firewalld knows'],
+  ['firewall-cmd --permanent --remove-service=cockpit', 'close a service again'],
+  ['firewall-cmd --get-default-zone', 'the zone for cards that have none set'],
+  ['firewall-cmd --set-default-zone=work', 'change that zone'],
+  ['firewall-cmd --permanent --zone=internal --change-interface=enp2s0', 'move a card to another zone'],
+  ['firewall-cmd --permanent --zone=drop --add-source=203.0.113.99', 'zones drop and block: drop ignores, block refuses'],
+  ['firewall-cmd --get-icmptypes', 'the names of ping and other ICMP types'],
+  ['firewall-cmd --permanent --add-icmp-block=echo-request', 'no answer to ping'],
+  ['firewall-cmd --permanent --remove-icmp-block=echo-request', 'answer ping again'],
+  ['firewall-cmd --permanent --add-icmp-block-inversion', 'turn the ICMP list into: block all but these'],
+  ['firewall-cmd --panic-on', 'drop all traffic at once; --panic-off ends it. Never over SSH'],
+], [
+  ['firewall-cmd --permanent --add-service=nfs && firewall-cmd --reload', 'open a service and load it in one line'],
+  ['firewall-cmd --permanent --zone=public --add-port=443/udp', 'a VPN on UDP 443, like AmneziaWG or WireGuard'],
+  ['firewall-cmd --permanent --zone=wireguard --add-interface=awg0', 'put the VPN card in its own zone'],
+  ['firewall-cmd --info-policy=wgToWan', 'VPN phones connect but nothing loads: is masquerade on?'],
+]);
+MX('sysctl', [
+  ['sysctl net.ipv4.ip_forward', 'show one setting'],
+  ['sysctl -n net.ipv4.ip_forward', 'only the value'],
+  ['sysctl -w net.ipv4.ip_forward=1', 'change it now, until the next reboot'],
+  ['sysctl -p /etc/sysctl.d/90-forward.conf', 'load one file'],
+  ['sysctl --system', 'load every file, as at boot'],
+  ['sysctl -a', 'every setting'],
+], [
+  ["echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-forward.conf && sysctl --system", 'turn on forwarding for good, and now'],
+  ['sysctl -a | grep swappiness', 'find a setting by part of its name'],
+]);
+MX('awg', [
+  ['awg genkey', 'a new private key'],
+  ['awg pubkey < /etc/wireguard/server.key', 'its public key'],
+  ['awg show', 'the interface, its peers and their last handshake'],
+  ['awg show awg0 peers', 'only the peers\' keys'],
+  ['awg showconf awg0', 'the running config'],
+  ['awg syncconf awg0 <(awg-quick strip awg0)', 'load the config without dropping anyone'],
+  ['awg setconf awg0 /root/awg0-stripped.conf', 'load a stripped config and start every peer again'],
+  ['awg set awg0 peer KEY allowed-ips 10.66.0.4/32', 'add one peer live'],
+], [
+  ['(umask 077; awg genkey > /etc/wireguard/server.key)', 'a private key that is never readable by others'],
+  ['awg show | grep -A4 10.66.0.2', 'has this phone had a handshake?'],
+]);
+MX('awg-quick', [
+  ['awg-quick up awg0', 'start the VPN from awg0.conf'],
+  ['awg-quick down awg0', 'stop it'],
+  ['awg-quick strip awg0', 'the config without the awg-quick lines'],
+], [
+  ['systemctl enable --now awg-quick@awg0', 'start it now and at every boot'],
+  ['journalctl -u awg-quick@awg0 -n 20', 'why it did not start'],
+]);
+}
 
 // ---------------- the VPN labs ----------------
 {
@@ -267,4 +339,12 @@ lab({ id: 'v-fix', t: 'VPN: Waiting for handshake', w: 'Follow the packet: tcpdu
   after: S => { S.journal = []; S.hist = []; S.awgDrops = 0 },
   checks: [["Mum's phone gets a handshake: the server has her new key for 10.66.0.2/32, now and after a reboot", S => { const c = conf(S); return !c.err && peerIn(c, S.newMum, '10.66.0.2/32') && live(S, S.newMum, '10.66.0.2/32') }], ['VPN clients reach the internet: forwarding is on and wgToWan masquerades, also after a reboot', S => S.sysGet('net.ipv4.ip_forward') === '1' && polOk(fwRun(S))], ['The laptop still has its peer', S => !!S.awg?.awg0?.peers.some(p => p.ips.includes('10.66.0.3/32'))]],
   steps: [[S => { const c = conf(S); return !c.err && peerIn(c, S.newMum, '10.66.0.2/32') }, "Her packets arrive (tcpdump -ni enp1s0 udp port 443) but get no answer, and awg show has an old key for 10.66.0.2. Put her new key in awg0.conf.", `sed -i "s|${MUM_OLD}|${MUM_NEW}|" ${AWG}/awg0.conf`], [S => live(S, S.newMum, '10.66.0.2/32'), 'Load the changed config without dropping the laptop.', 'awg syncconf awg0 <(awg-quick strip awg0)'], [S => polOk(S.fw.perm), 'The laptop has a handshake, but sends much more than it gets back. firewall-cmd --info-policy=wgToWan: is masquerade on?', 'firewall-cmd --permanent --policy=wgToWan --add-masquerade\nfirewall-cmd --reload'], [S => polOk(fwRun(S)), 'The rule is saved, but not active yet.', 'firewall-cmd --reload']] });
+}
+
+// Firewall 3 lesson, written by gen/b5.py. Edit the generator, not this block.
+{
+const NEW = [
+{ id: "fw3", t: "Firewall 3: Policies and masquerade", d: "Firewall", try: true, readyFn: S => { for (const t of [S.fw.perm, S.fw.run]) if (t) { const z = S.fwZone(t, 'internal'); if (!z.sources.includes('192.168.100.0/24')) z.sources.push('192.168.100.0/24') } }, tryNote: "Zone internal has the office network 192.168.100.0/24.", cards: ["## Zone or policy\nA **zone** filters traffic that comes **to** the server: ssh to it, a web page on it.\n\nA **policy** filters traffic that goes **through** the server, from one zone to another:\n- office PCs out to the internet\n- VPN phones out to the internet\n\n| Word | Means |\n| --- | --- |\n| ingress zone | where the traffic comes from |\n| egress zone | where it goes to |", "## The way of one packet\nA phone on the VPN opens a web page:\n1. the packet arrives on `awg0`, which is in zone **wireguard**\n2. policy **wgToWan** (wireguard to public) says ACCEPT\n3. **masquerade** swaps the phone's address `10.66.0.2` for the server's own address\n4. it leaves on `enp1s0`, zone **public**, to the internet\n5. the reply comes back to the server, which hands it to the phone\n\nWithout step 3, the reply would go to `10.66.0.2`, which nobody on the internet can reach.", "## Two things must be on\n| Part | Where | Without it |\n| --- | --- | --- |\n| forwarding | the kernel: `net.ipv4.ip_forward = 1` | Linux drops every packet that is not for itself |\n| a policy with masquerade | firewalld | packets are blocked, or go out but no reply comes back |\n\nForwarding is a kernel setting, so it is not in firewalld. Save it in `/etc/sysctl.d` to keep it after a reboot.", "## The whole way\n```\nfirewall-cmd --permanent --new-policy=officeOut\nfirewall-cmd --permanent --policy=officeOut --add-ingress-zone=internal\nfirewall-cmd --permanent --policy=officeOut --add-egress-zone=public\nfirewall-cmd --permanent --policy=officeOut --set-target=ACCEPT\nfirewall-cmd --permanent --policy=officeOut --add-masquerade\nfirewall-cmd --reload\necho 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-forward.conf\nsysctl --system\n```\n1. make the policy\n2. traffic from zone internal\n3. going to zone public\n4. let it through\n5. hide the office addresses behind the server\n6. load the saved rules\n7. turn on forwarding for good\n8. and now", "## Word by word\n| Part | Means |\n| --- | --- |\n| `--new-policy=NAME` | a new, empty policy. Only with `--permanent` |\n| `--policy=NAME` | change this policy, like `--zone` for a zone |\n| `--add-ingress-zone=Z` | traffic coming from zone Z |\n| `--add-egress-zone=Z` | traffic going to zone Z |\n| `HOST` | as a zone name: the server itself |\n| `ANY` | as a zone name: every zone |\n| `--set-target=ACCEPT` | let it through. Also `REJECT`, `DROP`, or `CONTINUE` (the default: no decision) |\n| `--add-masquerade` | NAT: use the server's own address on the way out |", "## Check it worked\n```\nfirewall-cmd --get-policies\nfirewall-cmd --info-policy=officeOut\nsysctl net.ipv4.ip_forward\n```\n`--info-policy` shows the zones, the target and `masquerade: yes`. **(active)** after its name means both zones are in use.", "## Common mistakes\n| You see | Why |\n| --- | --- |\n| connected, but no website loads | masquerade is missing, or forwarding is 0 |\n| `Option can be used only with --permanent` | `--new-policy` and `--set-target` only work with `--permanent` |\n| `INVALID_ZONE` | the zone does not exist yet, or you typed its name wrong |\n| it works, but not after a reboot | forwarding was set with `sysctl -w`, or a rule has no `--permanent` |\n| the policy does nothing | `--reload` is missing, or the target is still `CONTINUE` |", "## Your turn 1\n\n@task p1", "## Your turn 2\n\n@task p2", "## Your turn 3\n\n@task p3", "## Try it for real\n\n@task lab:v-fix"], quiz: [["Which one filters traffic that goes through the server, from one zone to another?", ["A policy", "A zone", "A rich rule"], "A zone is about traffic to the server itself."],["What does masquerade do?", ["Puts the server's address on packets going out", "Hides the server from ping", "Encrypts the traffic"], "Replies then come back to the server."],["The policy is right, but nothing gets through. What else must be on?", ["IPv4 forwarding in the kernel", "SELinux", "The ssh service"], "sysctl net.ipv4.ip_forward must be 1."],["Which target does a new policy have?", ["CONTINUE", "ACCEPT", "DROP"], "CONTINUE makes no decision, so set ACCEPT."],["How do you keep forwarding on after a reboot?", ["A file in /etc/sysctl.d", "sysctl -w net.ipv4.ip_forward=1", "firewall-cmd --permanent --add-forward"], "sysctl -w only lasts until the reboot."]], type: ["w27", "w28", "w29", "w30", "w31", "w32", "w33", "w34"], tasks: { "p1": { t: "Let the office out", text: "The office network 192.168.100.0/24 is in zone internal. Make a policy named officeOut that lets traffic from internal out to public, with masquerade. It must be active now and saved.", setup: S => { for (const t of [S.fw.perm, S.fw.run]) if (t) { const z = S.fwZone(t, 'internal'); if (!z.sources.includes('192.168.100.0/24')) z.sources.push('192.168.100.0/24') } }, noboot: false, checks: [["officeOut goes from zone internal to zone public, saved", S => { const p = S.fw.perm.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.includes('public') }],["Its target is ACCEPT and it masquerades, saved", S => (t => { const p = t?.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.length === 1 && p.egress[0] === 'public' && p.target === 'ACCEPT' && p.masq })(S.fw.perm)],["It is active now", S => (t => { const p = t?.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.length === 1 && p.egress[0] === 'public' && p.target === 'ACCEPT' && p.masq })(S.fw.run)]], steps: [[S => !!S.fw.perm.policies?.officeOut, "A policy is made with --permanent only.", "firewall-cmd --permanent --new-policy=officeOut"],[S => { const p = S.fw.perm.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.includes('public') }, "Say where the traffic comes from, and where it goes.", "firewall-cmd --permanent --policy=officeOut --add-ingress-zone=internal\nfirewall-cmd --permanent --policy=officeOut --add-egress-zone=public"],[S => (t => { const p = t?.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.length === 1 && p.egress[0] === 'public' && p.target === 'ACCEPT' && p.masq })(S.fw.perm), "A new policy decides nothing (CONTINUE). Let it through, and hide the office addresses.", "firewall-cmd --permanent --policy=officeOut --set-target=ACCEPT\nfirewall-cmd --permanent --policy=officeOut --add-masquerade"],[S => (t => { const p = t?.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.length === 1 && p.egress[0] === 'public' && p.target === 'ACCEPT' && p.masq })(S.fw.run), "Load the saved rules.", "firewall-cmd --reload"]] }, "p2": { t: "A policy that goes nowhere", text: "Office PCs in 192.168.100.0/24 cannot reach the internet. Someone made the policy officeOut. Find what is wrong and fix it, now and saved. The internet card is in zone public.", setup: S => { for (const t of [S.fw.perm, S.fw.run]) if (t) { const z = S.fwZone(t, 'internal'); if (!z.sources.includes('192.168.100.0/24')) z.sources.push('192.168.100.0/24') }; for (const t of [S.fw.perm, S.fw.run]) if (t) t.policies = { officeOut: { ingress: ['internal'], egress: ['external'], target: 'ACCEPT', masq: true, services: [], ports: [] } }; if (!S.look('/etc/sysctl.d').node) S.root.set('/etc/sysctl.d', { ...mkNode('d') }) }, noboot: false, checks: [["officeOut sends traffic to zone public only, saved", S => (t => { const p = t?.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.length === 1 && p.egress[0] === 'public' && p.target === 'ACCEPT' && p.masq })(S.fw.perm)],["The fix is active now", S => (t => { const p = t?.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.length === 1 && p.egress[0] === 'public' && p.target === 'ACCEPT' && p.masq })(S.fw.run)]], steps: [[S => (t => { const p = t?.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.length === 1 && p.egress[0] === 'public' && p.target === 'ACCEPT' && p.masq })(S.fw.perm), "firewall-cmd --info-policy=officeOut: look at egress-zones. Which zone is the internet card in?", "firewall-cmd --permanent --policy=officeOut --remove-egress-zone=external\nfirewall-cmd --permanent --policy=officeOut --add-egress-zone=public"],[S => (t => { const p = t?.policies?.officeOut; return !!p && p.ingress.includes('internal') && p.egress.length === 1 && p.egress[0] === 'public' && p.target === 'ACCEPT' && p.masq })(S.fw.run), "Load the saved rules.", "firewall-cmd --reload"]] }, "p3": { t: "The kernel side", text: "The policy officeOut is right, but office traffic still does not get through the server. Fix the part that is not in firewalld, now and after every reboot.", setup: S => { for (const t of [S.fw.perm, S.fw.run]) if (t) { const z = S.fwZone(t, 'internal'); if (!z.sources.includes('192.168.100.0/24')) z.sources.push('192.168.100.0/24') }; for (const t of [S.fw.perm, S.fw.run]) if (t) t.policies = { officeOut: { ingress: ['internal'], egress: ['public'], target: 'ACCEPT', masq: true, services: [], ports: [] } }; if (!S.look('/etc/sysctl.d').node) S.root.set('/etc/sysctl.d', { ...mkNode('d') }) }, noboot: false, checks: [["IPv4 forwarding is on, also after a reboot", S => S.sysGet('net.ipv4.ip_forward') === '1']], steps: [[S => S.sysFiles().some(f => /^net[./]ipv4[./]ip_forward\s*=\s*1\s*$/m.test(S.read(f) || '')), "sysctl net.ipv4.ip_forward shows 0. Save the setting in a file in /etc/sysctl.d, so it is there at every boot.", "echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-forward.conf"],[S => S.sysGet('net.ipv4.ip_forward') === '1', "The file is read at boot. Load it now.", "sysctl --system"]] } } },
+];
+for (const l of NEW) { const i = LESSONS.findIndex(x => x.id === l.id); if (i >= 0) LESSONS[i] = l; else LESSONS.push(l) }
 }
