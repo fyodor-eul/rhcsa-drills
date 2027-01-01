@@ -203,16 +203,40 @@ UNIT['systemd-journald'] = 'Journal Service'; UNIT.atd = 'Deferred execution sch
 // ---------------- firewall zones and rich rules ----------------
 const ZDEF = { public: ['ssh', 'dhcpv6-client', 'cockpit'], internal: ['ssh', 'dhcpv6-client', 'cockpit', 'samba-client', 'mdns'], home: ['ssh', 'dhcpv6-client', 'cockpit', 'samba-client', 'mdns'], work: ['ssh', 'dhcpv6-client', 'cockpit'], dmz: ['ssh'], external: ['ssh'], trusted: [], drop: [], block: [] };
 const TGT = { trusted: 'ACCEPT', drop: 'DROP', block: '%%REJECT%%' };
-const zone = (t, n) => { if (n === 'public') { t.sources ??= []; t.interfaces ??= ['enp1s0']; t.rich ??= []; t.masq ??= false; return t } t.zones ??= {}; return t.zones[n] ??= { services: [...ZDEF[n]].filter(s => FWSVC.includes(s) || /samba-client|mdns/.test(s)), ports: [], sources: [], interfaces: [], rich: [], masq: n === 'external' } };
+const zone = (t, n) => { if (n === 'public') { t.sources ??= []; t.interfaces ??= ['enp1s0']; t.rich ??= []; t.masq ??= false; return t } t.zones ??= {}; return t.zones[n] ??= { services: [...(ZDEF[n] || [])].filter(s => FWSVC.includes(s) || /samba-client|mdns/.test(s)), ports: [], sources: [], interfaces: [], rich: [], masq: n === 'external' } };
 const RICH = /^rule(\s+family="?ipv[46]"?)?(\s+(not\s+)?source\s+address="?[\d./:a-f]+"?)?(\s+destination\s+address="?[\d./:a-f]+"?)?(\s+(service\s+name="?[\w-]+"?|port\s+port="?\d+(-\d+)?"?\s+protocol="?(tcp|udp)"?|protocol\s+value="?\w+"?|icmp-type\s+name="?[\w-]+"?))?(\s+log(\s+prefix="[^"]*")?(\s+level="?\w+"?)?)?\s+(accept|reject|drop)(\s+type="?[\w-]+"?)?$/;
 const normRich = r => r.trim().replace(/\s+/g, ' ').replace(/=([^"\s]+)/g, '="$1"');
 CMD['firewall-cmd'] = function (a, io) {
   if (rootOnly(this, io, 'Authorization failed.')) return 253; const perm = a.includes('--permanent'), run = this.fw.run;
-  const v = [], A = a.filter(x => x !== '--permanent'); for (let i = 0; i < A.length; i++) { const x = A[i], m = x.match(/^(--[\w-]+)(?:=(.*))?$/); if (!m) { io.e(`usage: see firewall-cmd man page\nfirewall-cmd: error: unrecognized arguments: ${x}`); return 2 } if (/^--(add|remove|query)-(service|port|source|interface|rich-rule)$|^--zone$|^--change-interface$|^--set-default-zone$/.test(m[1]) && m[2] === undefined) v.push([m[1], A[++i] ?? '']); else v.push([m[1], m[2]]) }
+  const v = [], A = a.filter(x => x !== '--permanent'); for (let i = 0; i < A.length; i++) { const x = A[i], m = x.match(/^(--[\w-]+)(?:=(.*))?$/); if (!m) { io.e(`usage: see firewall-cmd man page\nfirewall-cmd: error: unrecognized arguments: ${x}`); return 2 } if (/^--(add|remove|query)-(service|port|source|interface|rich-rule|ingress-zone|egress-zone)$|^--(zone|policy|change-interface|set-default-zone|set-target)$|^--(new|delete|info)-(zone|policy)$/.test(m[1]) && m[2] === undefined) v.push([m[1], A[++i] ?? '']); else v.push([m[1], m[2]]) }
   if (v.some(x => x[0] === '--state')) { io.p(run ? 'running' : 'not running'); return run ? 0 : 252 } if (!run) { io.e('FirewallD is not running'); return 252 } if (!v.length) { io.e('usage: see firewall-cmd man page\nNo option specified.'); return 2 }
-  const zv = v.find(x => x[0] === '--zone'); this.fw.def ??= 'public'; const Z = zv ? zv[1] : this.fw.def; if (!ZDEF[Z]) { io.e(`Error: INVALID_ZONE: ${Z}`); return 112 }
-  const t = perm ? this.fw.perm : run, z = zone(t, Z), allZ = tt => Object.keys(ZDEF).map(n => [n, zone(tt, n)]);
-  const list = (n, o) => `${n}${!perm && (o.interfaces.length || o.sources.length) ? ' (active)' : ''}${n === this.fw.def && !perm ? '' : ''}\n  target: ${TGT[n] || 'default'}\n  icmp-block-inversion: no\n  interfaces: ${o.interfaces.join(' ')}\n  sources: ${o.sources.join(' ')}\n  services: ${o.services.join(' ')}\n  ports: ${o.ports.join(' ')}\n  protocols:\n  forward: yes\n  masquerade: ${o.masq ? 'yes' : 'no'}\n  forward-ports:\n  source-ports:\n  icmp-blocks:\n  rich rules:${o.rich.length ? '\n\t' + o.rich.join('\n\t') : ''}`;
+  const t = perm ? this.fw.perm : run, isZ = (tt, n) => !!ZDEF[n] || !!tt.zones?.[n]?.custom, allZ = tt => [...Object.keys(ZDEF), ...Object.keys(tt.zones || {}).filter(n => tt.zones[n].custom).sort()].map(n => [n, zone(tt, n)]);
+  // Custom zones and policies (a policy filters traffic between zones, such as a VPN zone and the internet zone).
+  const pol = t.policies ??= {}, PI = (n, o) => `${n}${!perm && o.ingress.length && o.egress.length ? ' (active)' : ''}\n  priority: -1\n  target: ${o.target}\n  ingress-zones: ${o.ingress.join(' ')}\n  egress-zones: ${o.egress.join(' ')}\n  services: ${o.services.join(' ')}\n  ports: ${o.ports.join(' ')}\n  protocols:\n  masquerade: ${o.masq ? 'yes' : 'no'}\n  forward-ports:\n  source-ports:\n  icmp-blocks:\n  rich rules:`;
+  const onlyPerm = () => { io.e('usage: see firewall-cmd man page\nOption can be used only with --permanent.'); return 2 };
+  for (const [k, x] of v) {
+    if (k === '--new-zone') { if (!perm) return onlyPerm(); if (isZ(t, x)) { io.e(`Error: NAME_CONFLICT: new_zone(): '${x}'`); return 26 } if (!/^[\w-]{1,17}$/.test(x || '')) { io.e(`Error: INVALID_NAME: '${x}'`); return 121 } (t.zones ??= {})[x] = { services: [], ports: [], sources: [], interfaces: [], rich: [], masq: false, custom: true, target: 'default' }; io.p('success'); return 0 }
+    if (k === '--delete-zone') { if (!perm) return onlyPerm(); if (!t.zones?.[x]?.custom) { io.e(ZDEF[x] ? `Error: BUILTIN_ZONE: '${x}' is built-in zone` : `Error: INVALID_ZONE: ${x}`); return ZDEF[x] ? 20 : 112 } delete t.zones[x]; io.p('success'); return 0 }
+    if (k === '--new-policy') { if (!perm) return onlyPerm(); if (pol[x]) { io.e(`Error: NAME_CONFLICT: new_policy_object(): '${x}'`); return 26 } pol[x] = { ingress: [], egress: [], target: 'CONTINUE', masq: false, services: [], ports: [] }; io.p('success'); return 0 }
+    if (k === '--delete-policy') { if (!perm) return onlyPerm(); if (!pol[x]) { io.e(`Error: INVALID_POLICY: ${x}`); return 123 } delete pol[x]; io.p('success'); return 0 }
+    if (k === '--info-policy') { if (!pol[x]) { io.e(`Error: INVALID_POLICY: ${x}`); return 123 } io.p(PI(x, pol[x])); return 0 }
+    if (k === '--get-policies') { io.p(['allow-host-ipv6', ...Object.keys(pol)].sort().join(' ')); return 0 }
+    if (k === '--list-all-policies') { io.p(Object.keys(pol).map(n => PI(n, pol[n])).join('\n\n')); return 0 }
+  }
+  const pv = v.find(x => x[0] === '--policy');
+  if (pv) { const P0 = pol[pv[1]]; if (!P0) { io.e(`Error: INVALID_POLICY: ${pv[1]}`); return 123 }
+    for (const [k, x] of v) { let m; if (k === '--policy') continue;
+      if ((m = k.match(/^--(add|remove|query)-(ingress|egress)-zone$/))) { const L = P0[m[2]]; if (!isZ(t, x) && !/^(HOST|ANY)$/.test(x)) { io.e(`Error: INVALID_ZONE: ${x}`); return 112 } const h = L.includes(x); if (m[1] === 'query') { io.p(h ? 'yes' : 'no'); return h ? 0 : 1 } if (m[1] === 'add') { if (h) io.e(`Warning: ALREADY_ENABLED: '${x}' already in '${pv[1]}'`); else L.push(x) } else if (h) L.splice(L.indexOf(x), 1); else io.e(`Warning: NOT_ENABLED: '${x}' not in '${pv[1]}'`); io.p('success') }
+      else if (k === '--set-target') { if (!/^(ACCEPT|REJECT|DROP|CONTINUE)$/.test(x || '')) { io.e(`Error: INVALID_TARGET: ${x}`); return 24 } if (!perm) return onlyPerm(); P0.target = x; io.p('success') }
+      else if (k === '--get-target') io.p(P0.target);
+      else if ((m = k.match(/^--(add|remove|query)-masquerade$/))) { if (m[1] === 'query') { io.p(P0.masq ? 'yes' : 'no'); return P0.masq ? 0 : 1 } P0.masq = m[1] === 'add'; io.p('success') }
+      else if ((m = k.match(/^--(add|remove)-(service|port)$/))) { const L = P0[m[2] + 's']; if (m[1] === 'add' && !L.includes(x)) L.push(x); if (m[1] === 'remove' && L.includes(x)) L.splice(L.indexOf(x), 1); io.p('success') }
+      else if (k === '--list-all') io.p(PI(pv[1], P0));
+      else { io.e(`usage: see firewall-cmd man page\nfirewall-cmd: error: ${k} does not work with --policy`); return 2 } }
+    return 0 }
+  const zv = v.find(x => x[0] === '--zone'); this.fw.def ??= 'public'; const Z = zv ? zv[1] : this.fw.def; if (!isZ(t, Z)) { io.e(`Error: INVALID_ZONE: ${Z}`); return 112 }
+  const z = zone(t, Z);
+  const list = (n, o) => `${n}${!perm && (o.interfaces.length || o.sources.length) ? ' (active)' : ''}${n === this.fw.def && !perm ? '' : ''}\n  target: ${TGT[n] || o.target || 'default'}\n  icmp-block-inversion: no\n  interfaces: ${o.interfaces.join(' ')}\n  sources: ${o.sources.join(' ')}\n  services: ${o.services.join(' ')}\n  ports: ${o.ports.join(' ')}\n  protocols:\n  forward: yes\n  masquerade: ${o.masq ? 'yes' : 'no'}\n  forward-ports:\n  source-ports:\n  icmp-blocks:\n  rich rules:${o.rich.length ? '\n\t' + o.rich.join('\n\t') : ''}`;
   for (const [k, x] of v) { let m;
     if (k === '--zone') continue;
     if (k === '--reload' || k === '--complete-reload') { this.fw.run = structuredClone(this.fw.perm); io.p('success') }
@@ -228,10 +252,10 @@ CMD['firewall-cmd'] = function (a, io) {
       io.p('success');
     }
     else if (k === '--change-interface') { for (const [, o] of allZ(t)) o.interfaces = o.interfaces.filter(y => y !== x); z.interfaces.push(x); io.p('success') }
-    else if (k === '--list-all') io.p(list(Z, z));
+    else if (k === '--list-all') io.p(list(Z, z)); else if (k === '--info-zone') { if (!isZ(t, x)) { io.e(`Error: INVALID_ZONE: ${x}`); return 112 } io.p(list(x, zone(t, x))) }
     else if (k === '--list-all-zones') io.p(allZ(t).map(([n, o]) => list(n, o)).join('\n\n'));
     else if (k === '--list-services') io.p(z.services.join(' ')); else if (k === '--list-ports') io.p(z.ports.join(' ')); else if (k === '--list-sources') io.p(z.sources.join(' ')); else if (k === '--list-interfaces') io.p(z.interfaces.join(' ')); else if (k === '--list-rich-rules') { if (z.rich.length) io.p(z.rich.join('\n')) }
-    else if (k === '--get-services') io.p(FWSVC.join(' ')); else if (k === '--get-zones') io.p(Object.keys(ZDEF).sort().join(' '));
+    else if (k === '--get-services') io.p(FWSVC.join(' ')); else if (k === '--get-zones') io.p(allZ(t).map(([n]) => n).sort().join(' '));
     else if (k === '--get-default-zone') io.p(this.fw.def);
     else if (k === '--set-default-zone') { if (!ZDEF[x]) { io.e(`Error: INVALID_ZONE: ${x}`); return 112 } const mv = t2 => { const p = zone(t2, this.fw.def), q = zone(t2, x); if (p !== q && p.interfaces.includes('enp1s0')) { p.interfaces = p.interfaces.filter(y => y !== 'enp1s0'); q.interfaces.push('enp1s0') } }; mv(this.fw.perm); mv(run); this.fw.def = x; io.p('success') }
     else if (k === '--get-active-zones') io.p(allZ(run).filter(([, o]) => o.interfaces.length || o.sources.length).map(([n, o]) => `${n}${o.interfaces.length ? '\n  interfaces: ' + o.interfaces.join(' ') : ''}${o.sources.length ? '\n  sources: ' + o.sources.join(' ') : ''}`).join('\n'));

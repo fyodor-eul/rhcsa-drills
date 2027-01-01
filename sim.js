@@ -184,7 +184,7 @@ class Sim {
     cs.forEach((c, n) => { const last = n === cs.length - 1; if (!c.length) { this.out.push("-bash: syntax error near unexpected token `|'\n"); code = 2; return } const buf = []; code = this.simple(c, inp, last ? null : buf); inp = last ? null : stripAnsi(buf.join('')) }); return code;
   }
   simple(t, inp, buf) {
-    const w = [], red = []; for (let i = 0; i < t.length; i++) { const x = t[i]; if (x.op) { if (x.here !== undefined) { inp = x.here; continue } const f = t[++i]; if (!f || f.op) { this.out.push("-bash: syntax error near unexpected token `newline'\n"); return 2 } red.push([x.op, this.expand(f.w).join(' ')]) } else w.push(...this.expand(x.w, !w.length)) }
+    const w = [], red = []; for (let i = 0; i < t.length; i++) { const x = t[i]; if (x.op) { if (x.here !== undefined) { inp = x.q ? x.here : this.hereExp(x.here); continue } const f = t[++i]; if (!f || f.op) { this.out.push("-bash: syntax error near unexpected token `newline'\n"); return 2 } red.push([x.op, this.expand(f.w).join(' ')]) } else w.push(...this.expand(x.w, !w.length)) }
     let o1 = s => buf ? buf.push(s) : this.out.push(s), o2 = s => { (this.errs ??= []).push(s); this.out.push(s) }, tty = !buf;
     const file = (p, app) => { if (p === '/dev/null') return () => { }; const e = this.write(p, app ? '' : '', app); if (e) { this.out.push(`-bash: ${p}: ${e}\n`); return null } return s => this.write(p, stripAnsi(s), true) };
     for (const [op, p] of red) { if (op === '<') { const c = this.read(p); if (c === null) { this.out.push(`-bash: ${p}: ${enoent}\n`); return 1 } inp = c; continue } if (op === '2>&1') { o2 = o1; continue } const f = file(p, op.endsWith('>>')); if (!f) return 1; if (op[0] === '2') o2 = f; else if (op[0] === '&') { o1 = o2 = f; tty = false } else { o1 = f; tty = false } }
@@ -220,6 +220,17 @@ class Sim {
     const gl = s => { if (!/[\uE001\uE002]/.test(s)) return [plain(s)]; const parts = s.split('/'); let cur = [s[0] === '/' ? '/' : '']; for (const [k, p] of parts.entries()) { if (!p) continue; if (/[\uE001\uE002]/.test(p)) { const re = new RegExp('^' + p.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\uE001/g, '.*').replace(/\uE002/g, '.') + '$'); cur = cur.flatMap(b => { const d = this.look(b || '.'); return d.node?.k === 'd' ? this.kids(d.abs).filter(x => re.test(x) && (x[0] !== '.' || p[0] === '.')).map(x => b + x + (k < parts.length - 1 ? '/' : '')) : [] }) } else cur = cur.map(b => b + plain(p) + (k < parts.length - 1 ? '/' : '')).filter(b => k < parts.length - 1 || this.look(b, false).node) } return cur.length ? cur : [plain(s)] };
     return words.flatMap(br).flatMap(gl).filter((x, k) => x || any);
   }
+  // An unquoted heredoc (<<EOF, not <<'EOF') fills in $(...), `...` and $VAR, like bash.
+  hereExp(s) {
+    const sub = c => { const keep = this.out, b = []; this.out = []; try { this.pipeCapture(lex(c), b) } catch { } const e = this.out; this.out = keep; this.out.push(...e); return stripAnsi(b.join('')).replace(/\n+$/, '') };
+    let o = '', i = 0; while (i < s.length) { const c = s[i];
+      if (c === '\\' && /[$`\\]/.test(s[i + 1] || '')) { o += s[i + 1]; i += 2; continue }
+      if (c === '$' && s[i + 1] === '(' && s[i + 2] !== '(') { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === '(') d++; if (s[j] === ')' && !--d) break } o += sub(s.slice(i + 2, j)); i = j + 1; continue }
+      if (c === '`') { const j = s.indexOf('`', i + 1); if (j > i) { o += sub(s.slice(i + 1, j)); i = j + 1; continue } }
+      const m = c === '$' && s.slice(i).match(/^\$(\{(\w+)\}|[A-Za-z_]\w*|\?)/); if (m) { const k = m[2] || m[1]; o += k === '?' ? String(this.code) : this.env[k] ?? ''; i += m[0].length; continue }
+      o += c; i++ }
+    return o;
+  }
   pipeCapture(t, b) { const cs = [[]]; for (const x of t) ['&&', ';'].includes(x.op) ? cs.push([]) : cs.at(-1).push(x); for (const c of cs) if (c.length) { const k = c.findLastIndex(x => x.op === '|'); let inp = null; const ps = [[]]; for (const x of c) x.op === '|' ? ps.push([]) : ps.at(-1).push(x); for (const [n, q] of ps.entries()) { const o = n === ps.length - 1 ? b : []; this.code = this.simple(q, inp, o); inp = stripAnsi(o.join('')) } } }
   ask(prompt, fn, hide) { this.pending = { prompt, fn, hide }; return 0 }
   complete(line) {
@@ -252,7 +263,7 @@ function lex(s) {
     if (c === '$' && s[i + 1] === '(') { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === '(') d++; if (s[j] === ')' && !--d) break } w = (w ?? '') + s.slice(i, j + 1); i = j + 1; continue }
     if (c === '(' || c === ')') throw Error('syntax error near unexpected token `' + c + "'");
     const m = s.slice(i).match(/^(<<-?|2>&1|&>>?|&&|\|\||[12]?>>?|[;|&<])/);
-    if (m && !(/^[12]/.test(m[0]) && w !== null)) { end(); let op = m[0]; i += op.length; if (op.startsWith('<<')) { const g = s.slice(i).match(/^\s*(['"]?)([\w.-]+)\1/); if (!g) throw Error("syntax error near unexpected token `newline'"); i += g[0].length; const tok = { op: '<<', here: '' }; here.push({ tag: g[2], dash: op === '<<-', tok }); t.push(tok); continue } if (/^1>/.test(op)) op = op.slice(1); if (op === ';' && (!t.length || t.at(-1).op)) throw Error("syntax error near unexpected token `;'"); t.push({ op }); continue }
+    if (m && !(/^[12]/.test(m[0]) && w !== null)) { end(); let op = m[0]; i += op.length; if (op.startsWith('<<')) { const g = s.slice(i).match(/^\s*(['"]?)([\w.-]+)\1/); if (!g) throw Error("syntax error near unexpected token `newline'"); i += g[0].length; const tok = { op: '<<', here: '', q: !!g[1] }; here.push({ tag: g[2], dash: op === '<<-', tok }); t.push(tok); continue } if (/^1>/.test(op)) op = op.slice(1); if (op === ';' && (!t.length || t.at(-1).op)) throw Error("syntax error near unexpected token `;'"); t.push({ op }); continue }
     w = (w ?? '') + c; i++;
   }
   end(); if (['&&', '||', '|'].includes(t[0]?.op)) throw Error('syntax error near unexpected token `' + t[0].op + "'"); return t;
