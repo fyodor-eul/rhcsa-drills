@@ -329,6 +329,18 @@ const lab = o => LABS.push({ host: 'vpn01', sim: true, goals: {}, req: [], d: 'V
 // ---- 1: the server
 const FW = 'firewall-cmd --permanent --zone=public --add-port=443/udp\nfirewall-cmd --permanent --new-zone=wireguard\nfirewall-cmd --permanent --zone=wireguard --add-interface=awg0\nfirewall-cmd --permanent --zone=wireguard --add-service=ssh\nfirewall-cmd --permanent --new-policy=wgToWan\nfirewall-cmd --permanent --policy=wgToWan --add-ingress-zone=wireguard\nfirewall-cmd --permanent --policy=wgToWan --add-egress-zone=public\nfirewall-cmd --permanent --policy=wgToWan --set-target=ACCEPT\nfirewall-cmd --permanent --policy=wgToWan --add-masquerade\nfirewall-cmd --reload';
 const CONF = `mkdir -p ${AWG}\n(umask 077; cat > ${AWG}/awg0.conf <<EOF\n[Interface]\nAddress = 10.66.0.1/24\nListenPort = 443\nPrivateKey = $(cat ${KEYS}/server.key)\n${OB}\nEOF\n)`;
+// ---- a small cloud server: 512 MB of memory and no swap, until you add a swap file
+const SP = Sim.prototype, sl0 = SP.swapList; SP.swapList = function () { const L = sl0.call(this); return this.small ? L.filter(x => !x.base) : L };
+const me0 = SP.memory; SP.memory = function () { const M = me0.call(this); if (!this.small) return M; const sw = (this.swaps || []).reduce((t, x) => t + x.size, 0); return { ...M, T: 458, used: 231, cache: 121, free: 106, av: 187, S: sw, swap: 0 } };
+const SWAPOK = S => S.swapList().some(x => x.path === '/swapfile');
+const SWAPFS = S => S.fstab().some(e => e && !e.bad && e.src === '/swapfile' && e.type === 'swap');
+const SWAPSZ = S => { const n = S.look('/swapfile').node, m = (n?.sz || 0) / 1048576; return n?.k === 'f' && m >= 1000 && m <= 1100 };
+lab({ id: 'v-swap', t: 'VPN: a swap file for a small server', w: 'A small cloud server often has no swap at all. A swap file needs no new disk: make the file, chmod 600, mkswap, swapon, and a line in /etc/fstab so it comes back after a reboot.',
+  text: 'This cloud server has only 512 MB of memory and no swap. Building AmneziaWG with Go needs more, so the build would be killed.\nAdd a 1 GiB swap file, /swapfile, that only root can read. It must be in use now and after a reboot.',
+  setup: S => { S.small = true; const f = S.root.get('/etc/fstab'); if (f) f.c = f.c.split('\n').filter(l => !/\sswap\s/.test(l)).join('\n') },
+  checks: [['/swapfile is 1 GiB', SWAPSZ], ['Only root can read it: mode 600', S => (S.look('/swapfile').node?.m & 0o777) === 0o600], ['It has a swap header (mkswap)', S => !!S.look('/swapfile').node?.swapfs], ['It is in use as swap, now and after a reboot', SWAPOK], ['/etc/fstab turns it on at boot', SWAPFS]],
+  steps: [[SWAPSZ, 'Make a 1 GiB file. fallocate is fast; dd if=/dev/zero of=/swapfile bs=1M count=1024 works too.', 'fallocate -l 1G /swapfile'], [S => (S.look('/swapfile').node?.m & 0o777) === 0o600, 'Swap can hold passwords from memory, so only root may read it.', 'chmod 600 /swapfile'], [S => !!S.look('/swapfile').node?.swapfs, 'Write the swap header.', 'mkswap /swapfile'], [SWAPOK, 'Turn it on now.', 'swapon /swapfile'], [SWAPFS, 'Add the fstab line, so it is on at every boot.', "echo '/swapfile none swap defaults 0 0' >> /etc/fstab"]] });
+
 lab({ id: 'v-server', t: 'VPN server (AmneziaWG)', w: 'Six parts: the build, forwarding, firewall, keys, config, service. Forwarding and the masquerade policy are what make the VPN reach the internet; without them phones connect, but nothing loads.',
   text: 'Family phones in Myanmar need a VPN that DPI does not block. AmneziaWG is not in the RHEL repositories: build it from source first (amneziawg-go and amneziawg-tools, on GitHub under amnezia-vpn). Then set up the server on UDP 443: VPN network 10.66.0.0/24, the server is 10.66.0.1. The internet card is enp1s0.',
   setup: S => base(S, true),
