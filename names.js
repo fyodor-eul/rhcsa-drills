@@ -15,7 +15,7 @@ const NAMES = (() => {
   function fromTask(text) {
     const T = String(text || '').replace(/<[^>]+>/g, ' ').replace(/`/g, ''), out = [];
     const add = x => { if (x && x.length < 60 && !out.includes(x)) out.push(x) };
-    for (const w of tok(T).map(trim)) if (pathy(w)) add(w);
+    for (const w of tok(T).map(trim)) if (pathy(w) || /^https?:\/\/[\w.-]+\/[\w.\/~%+-]*[\w\/]$/.test(w)) add(w);
     for (const m of T.matchAll(/\b(?:file|files|directory|directories|folder|folders|dir|script|archive)\s+(?:called\s+|named\s+)?([A-Za-z_~.\/][\w.\/~-]*)/gi)) { const w = trim(m[1]); if (w && !STOP.has(w.toLowerCase())) add(w) }
     return out;
   }
