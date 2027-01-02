@@ -28,7 +28,11 @@ function openTerm(c) {
   { let x0 = 0, y0 = 0; const can = (el, dx, dy) => { const v = Math.abs(dy) >= Math.abs(dx); for (; el && el !== T; el = el.parentElement) { const cs = getComputedStyle(el); if (v) { if (/auto|scroll/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1 && ((dy > 0 && el.scrollTop > 0) || (dy < 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1))) return true } else if (/auto|scroll/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 && ((dx > 0 && el.scrollLeft > 0) || (dx < 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 1))) return true; if (el.tagName === 'TEXTAREA' && el !== I) return true } return false };
     T.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY }, { passive: true });
     T.addEventListener('touchmove', e => { if (e.touches.length !== 1 || !e.cancelable) return; const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0; if (Math.abs(dx) + Math.abs(dy) < 3) return; if (!can(e.target, dx, dy)) e.preventDefault(); x0 = t.clientX; y0 = t.clientY }, { passive: false }) }
-  const store = () => c.put({ h: log, help, ms: Date.now() - t0 }), bottom = () => { B.scrollTop = B.scrollHeight; follow() }, follow = () => { H.scrollLeft = 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  // The lab clock counts only working time: not while the app is in the background, and no more than 5 minutes of a pause between commands.
+  let hid = document.hidden ? Date.now() : 0, act = Date.now(); const IDLE = 5 * 60e3;
+  const vis = () => { if (dead) return; if (document.hidden) { if (!hid) hid = Date.now(); store() } else if (hid) { t0 += Date.now() - hid; hid = 0; act = Date.now() } }; document.addEventListener('visibilitychange', vis);
+  const work = () => { const n = Date.now(), gap = n - act; if (gap > IDLE) t0 += gap - IDLE; act = n };
+  const store = () => c.put({ h: log, help, ms: (hid || Date.now()) - t0 }), bottom = () => { B.scrollTop = B.scrollHeight; follow() }, follow = () => { H.scrollLeft = 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const html = h => { O.insertAdjacentHTML('beforeend', h); while (O.childNodes.length > 900) O.firstChild.remove() }, print = s => html(ansiHtml(s, esc)), dim = s => html(`<span class="dm ps">${esc(s)}</span>`), say = s => html(`<span class="ps">${ansiHtml(s, esc)}</span>`);
   const pr = () => buf ? '> ' : S.prompt();
   // Drills style: the prompt is host and folder in grey, then a red # (or $ for a normal user).
@@ -44,7 +48,7 @@ function openTerm(c) {
     if (gmode === 'guide' && T.classList.contains('j')) guideHTML(false);
     head();
   }
-  const head = () => { const pc = q('tpc'), ck = q('tck'), pl = q('tpl'); if (!pc) return; const on = liveOn && !lab.free && lab.checks?.length, n = live.filter(Boolean).length, m = lab.checks?.length || 1; pc.hidden = !on; pc.textContent = on ? `${n}/${m}` : ''; pc.classList.toggle('all', on && n === m); pl.hidden = !on; pl.firstChild.style.width = on ? (n / m * 100) + '%' : '0'; ck.hidden = !c.clock; if (c.clock) ck.textContent = c.clock(); if (DS) dsHead(on, n, m) };
+  const head = () => { const pc = q('tpc'), ck = q('tck'), pl = q('tpl'); if (!pc) return; const on = liveOn && !lab.free && lab.checks?.length, n = live.filter(Boolean).length, m = lab.checks?.length || 1; pc.hidden = !on; pc.textContent = on ? `${n}/${m}` : ''; pc.classList.toggle('all', on && n === m); pl.hidden = !on; pl.firstChild.style.width = on ? (n / m * 100) + '%' : '0'; ck.hidden = !c.clock; if (c.clock) ck.textContent = c.clock((hid || Date.now()) - t0); if (DS) dsHead(on, n, m) };
   let NK = null, NC = [];
   const ans = (lab.steps || []).map(x => x[2] || '').join('\n');
   // Chips come from the ticket and its checklist: paths, file names and addresses.
@@ -71,7 +75,7 @@ function openTerm(c) {
   // ---- Drills style: a card with the checks, the task in big text, and a man button
   function dsHead(on, n, m) {
     const pc = q('tpc'); if (pc) pc.style.setProperty('--p', (on ? n / m * 100 : 0) + '%');
-    const tm = q('dtm'); if (tm) tm.textContent = c.clock ? c.clock() : '';
+    const tm = q('dtm'); if (tm) tm.textContent = c.clock ? c.clock((hid || Date.now()) - t0) : '';
     const cn = q('dcn'), bi = q('dbi'), ls = q('dls'); if (!cn) return;
     let M = []; if (on) M = live; else { try { M = mark() } catch { M = [] } }
     const k = M.filter(Boolean).length;
@@ -120,7 +124,7 @@ function openTerm(c) {
     for (const x of r.rows) { say(`${x.now && x.boot ? '\x1b[1;32mPASS\x1b[0m' : '\x1b[1;31mFAIL\x1b[0m'}  ${x.t}${x.now && !x.boot && !r.emergency ? '\n      It works now, but not after a reboot.' : ''}`); bottom(); await wait(160); if (dead) return }
     if (r.emergency) print('\nThe copy did not boot. It stopped in emergency mode, so every check failed.\nLook at /etc/fstab. findmnt --verify can help.\n'); const n = shown.filter(Boolean).length; print(`\nScore: ${Math.round(n / r.rows.length * 100)}%, ${n} of ${r.rows.length}\n`);
     if (!S.hw?.free && S.hw?.slips.size) for (const x of S.hw.slips) say(`\x1b[1;33mSLIP\x1b[0m  ${SLIP[x]}`);
-    if (r.ok) { const used = help || (!S.hw?.free && !!S.hw?.slips.size); last = c.done({ help: used, ms: Date.now() - t0 }); print(`\x1b[1;32m${typeof last === 'object' ? last.text : last}\x1b[0m\n`); if (typeof last === 'object') finish(last, used); dim(lab.w); dim('Type exit to leave, or reset to do it again.') } else dim('Fix what failed and tap Grade again. Hint can help.')
+    if (r.ok) { const used = help || (!S.hw?.free && !!S.hw?.slips.size); work(); last = c.done({ help: used, ms: Date.now() - t0 }); print(`\x1b[1;32m${typeof last === 'object' ? last.text : last}\x1b[0m\n`); if (typeof last === 'object') finish(last, used); dim(lab.w); dim('Type exit to leave, or reset to do it again.') } else dim('Fix what failed and tap Grade again. Hint can help.')
   }
   // The finish screen, over the terminal.
   function finish(x, used) {
@@ -147,7 +151,7 @@ function openTerm(c) {
   const CTRL = /^\s*(task|hint|grade|reset|help|clear|history|man\b.*)\s*$/;
   async function enter(v) {
     sheet(false); if (busy || bench || (S.hw && !S.hw.on)) return; const hide = S.pending?.hide, first = !buf; html(`<span class="cl">${ppr()}${hide ? '' : buf || S.pending ? esc(v) : hl(v)}</span>`); set(''); H.scrollLeft = 0; tabs = 0; draft = ''; const line = buf ? buf + '\n' + v : v; if (!S.pending && unfinished(line)) { buf = line.endsWith('\\') ? line : line; nextQ(v); draw(); bottom(); return } buf = '';
-    S.cols = 80; const act0 = !S.pending && CTRL.test(line); if (!act0 && !(S.pending && S.wipe)) log.push(line); S.wipe = /^\s*reset\s*$/.test(line) && first; S.run(line).forEach(s => s && print(s.replace(/\x1b\[0m$/, '\x1b[0m'))); hi = S.hist.length; const a = S.act; S.act = null; store();
+    S.cols = 80; work(); const act0 = !S.pending && CTRL.test(line); if (!act0 && !(S.pending && S.wipe)) log.push(line); S.wipe = /^\s*reset\s*$/.test(line) && first; S.run(line).forEach(s => s && print(s.replace(/\x1b\[0m$/, '\x1b[0m'))); hi = S.hist.length; const a = S.act; S.act = null; store();
     if (a === 'clear') O.textContent = ''; if (a === 'task') task(); if (a === 'hint') lab.free ? print('This server has no task.\n') : hint(); if (a === 'man') c.man(S.manArgs || [], s => print(s + '\n')); if (a === 'quit') { log.pop(); store(); return close() }
     if (a === 'reset') reset(); if (a === 'off') await shut(); if (dead) return;
     if (a === 'grade' || a === 'boot') { busy = true; L.style.visibility = 'hidden'; if (a === 'grade') lab.free ? print('This server has no task.\n') : await grade(); else await boot(); if (dead) return; L.style.visibility = ''; busy = false; I.focus() }
@@ -196,7 +200,7 @@ function openTerm(c) {
   q('tl').addEventListener('scroll', edges, { passive: true });
   const onsel = () => { if (document.activeElement === I) draw() }; document.addEventListener('selectionchange', onsel);
   let clk = null; if (c.clock) { const sp = q('th').querySelector('span'), tick = () => { if (!dead) head() }; tick(); clk = setInterval(tick, 1000) }
-  function closeQuiet() { if (dead) return; dead = true; clearInterval(clk); store(); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); document.removeEventListener('selectionchange', onsel); document.body.style.overflow = keep; document.body.classList.remove('tt'); T.remove() }
+  function closeQuiet() { if (dead) return; dead = true; clearInterval(clk); store(); document.removeEventListener('visibilitychange', vis); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); document.removeEventListener('selectionchange', onsel); document.body.style.overflow = keep; document.body.classList.remove('tt'); T.remove() }
   function close() { if (dead) return; closeQuiet(); c.close() }
   liveCheck(false); head(); keys(); motd(); if (log.length) dim('Your earlier work on this server is still here.'); draw(); fit(); if (S.hw && (!S.hw.on || S.hw.fail)) { O.textContent = ''; print('\nThe server is off. No signal.\n'); walk(true) } return { focus: () => (ed ? q('ta2') : I)?.focus(), close }
 }

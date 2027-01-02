@@ -153,7 +153,8 @@ input::placeholder,textarea::placeholder{color:var(--dim);-webkit-text-fill-colo
 <script src="lsoflearn.js"></script>
 <script src="story.js"></script><script src="hwlearn.js"></script><script src="feeddata.js"></script><script src="raid.js"></script><script src="learn2.js"></script><script src="learn3.js"></script>
 <script src="learn4.js"></script>
-<script src="learn5.js"></script><script src="vpn.js"></script><script src="nginx.js"></script><script src="games.js"></script><script src="diagrams.js"></script><script src="learndg.js"></script>
+<script src="learn5.js"></script><script src="vpn.js"></script><script src="nginx.js"></script>
+<script src="lvmlabs.js"></script><script src="games.js"></script><script src="diagrams.js"></script><script src="learndg.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='rhcsa-drills-v1',DAYS=[1,2,4,8,16,30];
@@ -311,7 +312,7 @@ function simLoad(l){T1=Date.now();
  const nx=(()=>{if(EXAM||RET==='learn'||l.free||String(l.id).startsWith('yt-'))return null;const L=LABS.filter(x=>x.sim&&!x.free),i=L.findIndex(x=>x.id===l.id);if(i<0)return null;const n=L.slice(i+1).find(x=>x.d===l.d)||L[i+1];return n?()=>{TT=null;simLoad(n)}:null})();
  TT=openTerm({lab:l,esc,hl,exam:!!EXAM,next:nx,open:EXAM?null:id=>{const n=LABS.find(x=>x.id===id&&x.sim);if(n){TT=null;simLoad(n)}},get:()=>st.labs[l.id]||{},put:v=>{Object.assign(st.labs[l.id]??={},v);save()},
   man(a,out){a=a.filter(x=>!/^\d$/.test(x));if(a[0]==='-k'){openMan();$('find').value=a.slice(1).join(' ');return index($('find').value)}const n=a.join('-').replace(/\.\d$|\(\d\)$/,'');if(!n)return out('What manual page do you want?\nFor example, try \'man man\'.');Object.hasOwn(MAN,n)?openMan(n):out('No manual entry for '+n)},
-  clock:l.free?null:()=>EXAM?`exam ${EXAM.i+1}/${EXAM.ids.length}, ${mmss(Math.max(0,EXAM.t0+EXAM_MS-Date.now()))} left`:mmss(Date.now()-T1)+(st.labs[l.id]?.b?` / best ${st.labs[l.id].b} min`:''),
+  clock:l.free?null:ms=>EXAM?`exam ${EXAM.i+1}/${EXAM.ids.length}, ${mmss(Math.max(0,EXAM.t0+EXAM_MS-Date.now()))} left`:mmss(ms??(Date.now()-T1))+(st.labs[l.id]?.b?` / best ${st.labs[l.id].b} min`:''),
   done({help,ms}){const x=st.labs[l.id],m=Math.max(1,Math.round(ms/6e4)),k=(x.h||[]).length,par=labPar(l),fresh=!x.b||m<x.b;x.n=(x.n||0)+1;x.c=x.c||!help;x.b=Math.min(x.b||1e9,m);x.k=Math.min(x.k||1e9,k);save();if(EXAM)EXAM.res[EXAM.i]={help};const ex=EXAM?`Exam: lab ${EXAM.i+1} of ${EXAM.ids.length} passed. Tap Continue for the ${EXAM.i+1<EXAM.ids.length?'next lab':'result'}.`:'';return{text:'✓ All checks passed · '+m+' min'+(help?'':' · no hints')+(fresh&&x.n>1?' · new best time':'')+`\n${k} cmds${par?` · par ${par}`:''} · best ${x.k}`+(ex?'\n'+ex:''),time:mmss(ms),best:x.b+' min',cmds:k,bestCmds:x.k,par,fresh,n:x.n,exam:ex}},
   close(){TT=null;if(EXAM)return examNext();const r=RET;RET=null;if(r==='learn'){const l=LESSONS.find(x=>x.id===CURL);if(l&&!$('pn').hidden)card(l,CURN);return}if(r==='bhome'){lit('bhome');return homeView()}labList()}})}
 function labLoad(l){
@@ -760,7 +761,7 @@ function topicPick(){const cur0=$('topic').value,T=[...new Set(TASKS.map(t=>t.c)
 $('tbox').onclick=topicPick;$('tbox').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();topicPick()}};
 next();
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)$('upd').hidden=false});navigator.serviceWorker.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});$('upd').onclick=()=>location.reload()}
+if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)$('upd').hidden=false});navigator.serviceWorker.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r?.update?.().catch(()=>{})})).catch(()=>{});$('upd').onclick=()=>location.reload()}
 theme();accent();setTimeout(()=>$('tabs').classList.add('ready'),300);ring();if(!(typeof hot!=='undefined'&&hot?.data?.id))FEED.open();
 }</script><script>document.addEventListener('click',e=>{const z=e.target.closest('.lsrv [data-gt]');if(z){const w=z.closest('.lsrv');w.querySelectorAll('.gsel').forEach(x=>x.classList.remove('gsel'));z.classList.add('gsel');const [n,t]=GAMES.SRV[z.dataset.gt];w.querySelector('.dpart').innerHTML='<b>'+n+'</b>: '+t;return}const b=e.target.closest('.lstep .lsb');if(b){const w=b.closest('.lstep'),n=LDG.REQ.length,i=Math.max(0,Math.min(n-1,+w.dataset.i+ +b.dataset.d));w.dataset.i=i;w.querySelector('.lsv').innerHTML=LDG.steps(i);w.querySelector('[data-d="1"]').textContent=i===n-1?'Done':'Next step'}});</script><script>
 // A soft fade on the right of a terminal box while there is more to see.
