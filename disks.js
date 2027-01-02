@@ -19,7 +19,7 @@ Object.assign(Sim.prototype, {
   inUse(d) { const own = p => p === '/dev/' + d.name || d.parts.some(x => p === `/dev/${pn(d, x.n)}`); return !!this.vgOf?.(d.pv) || !!d.parts.some(p => p.lvm || this.vgOf?.(p.pv)) || this.mounts.some(m => own(m.src)) },
   powerOff() { if (this.hw) { this.hw.on = false; this.hw.clean = true } },
 });
-const fsMake = (S, t, type, label) => { delete (t.part || t.d).pv; (t.part || t.d).fs = { type, uuid: S.newUuid(), label, map: mkfs({}), ...(t.lv ? { sz: t.part.size * SEC / GiB } : {}) }; if (!t.part) { t.d.pt = null; t.d.parts = [] } if (type === 'ext4') (t.part || t.d).fs.map.set('/lost+found', { ...mkNode('d'), m: 0o700 }); S.devs() };
+const fsMake = (S, t, type, label) => { delete (t.part || t.d).pv; (t.part || t.d).fs = { type, uuid: S.newUuid(), label, map: (m => { m.get('/').z = 'unlabeled_t'; return m })(mkfs({})), ...(t.lv ? { sz: t.part.size * SEC / GiB } : {}) }; if (!t.part) { t.d.pt = null; t.d.parts = [] } if (type === 'ext4') (t.part || t.d).fs.map.set('/lost+found', { ...mkNode('d'), m: 0o700 }); S.devs() };
 // ---- parted
 function partSize(s, d, end) { const m = String(s).match(/^(-?[\d.]+)\s*(%|s|B|kB|MB|GB|TB|KiB|MiB|GiB|TiB|K|M|G|T)?$/i); if (!m) return NaN; const u = (m[2] || 'MB'), n = +m[1], tot = d.sectors; let v = u === '%' ? tot * n / 100 : n * ({ s: 512, b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 2 ** 20, gib: GiB, tib: 2 ** 40, k: 1e3, m: 1e6, g: 1e9, t: 1e12 }[u.toLowerCase()]) / SEC; if (n < 0) v += tot; v = end ? Math.floor(v / MiBs) * MiBs - 1 : Math.max(MiBs, Math.ceil(v / MiBs) * MiBs); return end ? Math.min(v, Math.floor((tot - 34) / MiBs) * MiBs - 1) : v }
 function partPrint(S, d, io) {

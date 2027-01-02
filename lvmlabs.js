@@ -108,4 +108,49 @@ const um0 = CMD.umount; CMD.umount = function (a, io, n) { const before = this.w
       [S => uuidAt(S, '/srv/db', 'vgexact', 'db') && uuidAt(S, '/srv/files', 'vgexact', 'files'), 'Each line: UUID=..., the mount point, the type, defaults 0 0. blkid -s UUID -o value prints only the UUID, so the shell can put it in the line for you. Typing it by hand works too.', 'mkdir -p /srv/db /srv/files\necho "UUID=$(blkid -s UUID -o value /dev/vgexact/db) /srv/db ext4 defaults 0 0" >> /etc/fstab\necho "UUID=$(blkid -s UUID -o value /dev/vgexact/files) /srv/files xfs defaults 0 0" >> /etc/fstab'],
       [S => on(S, '/srv/db', 'vgexact', 'db') && on(S, '/srv/files', 'vgexact', 'files'), 'Mount them from fstab, as at boot.', 'systemctl daemon-reload\nmount -a\ndf -Th /srv/db /srv/files']] });
 }
+
+// ---- 6: move a whole volume group to a new disk, while it is in use
+{
+  const M = [['/srv/mail/inbox/1.eml', 'From: boss\nSubject: hi\n'], ['/srv/mail/store.db', 'db\n', 2.2 * GB]], H = [['/srv/shared/plan.txt', 'Q1 plan\n'], ['/srv/shared/video.mp4', 'mp4\n', 1.3 * GB]];
+  const pvsOf = (S, vg) => { const g = S.vgs?.[vg]; return g ? S.pvs().filter(p => g.pvs.includes(p.pv.uuid)).map(p => p.path).sort() : [] };
+  lab({ id: 'l-move', host: 'mail01', t: 'Move a VG to a new disk, online', w: 'pvmove copies every extent off a disk while the volumes stay mounted and in use. Then vgreduce takes the empty disk out of the group, and pvremove wipes its LVM label.',
+    text: 'The disk /dev/vdb is old and must go. It holds the volume group vgdata, with /srv/mail (XFS) and /srv/shared (ext4), which people use all day. A new disk, /dev/vdc, is installed.\nMove vgdata to /dev/vdc without unmounting anything, then take /dev/vdb out of LVM completely.',
+    setup: S => emptyDisks(S, 2, 10),
+    after: S => build(S, ['pvcreate /dev/vdb', 'vgcreate vgdata /dev/vdb', 'lvcreate -n mail -L 4G vgdata', 'lvcreate -n shared -L 3G vgdata', 'mkfs.xfs /dev/vgdata/mail', 'mkfs.ext4 /dev/vgdata/shared', 'mkdir -p /srv/mail /srv/shared', "echo '/dev/vgdata/mail /srv/mail xfs defaults 0 0' >> /etc/fstab", "echo '/dev/vgdata/shared /srv/shared ext4 defaults 0 0' >> /etc/fstab", 'mount -a', 'mkdir -p /srv/mail/inbox'], [...M, ...H]),
+    checks: [
+      ['/dev/vdb is no longer used by LVM', S => !S.pvs().some(p => p.path === '/dev/vdb')],
+      ['vgdata is on /dev/vdc only', S => pvsOf(S, 'vgdata').join() === '/dev/vdc'],
+      ['/srv/mail (XFS) and /srv/shared (ext4) kept their size and files', S => { const a = V(S, 'vgdata', 'mail'), b = V(S, 'vgdata', 'shared'); return !!a && !!b && near(a.gib, 4, 4) && near(b.gib, 3, 3) && a.fs?.type === 'xfs' && b.fs?.type === 'ext4' && same(S, M) && same(S, H) }],
+      ['Both stayed mounted the whole time', S => on(S, '/srv/mail', 'vgdata', 'mail') && on(S, '/srv/shared', 'vgdata', 'shared') && !S.umHit?.has('/srv/mail') && !S.umHit?.has('/srv/shared')]],
+    steps: [[S => saw(S, /^\s*(pvs|lvs|lsblk|vgs)\b/), 'Look first: which disk is vgdata on, and where do its volumes lie?', 'pvs\nlvs -o +devices vgdata'],
+      [S => S.pvs().some(p => p.path === '/dev/vdc'), 'Make the new disk a physical volume.', 'pvcreate /dev/vdc'],
+      [S => pvsOf(S, 'vgdata').includes('/dev/vdc'), 'Add it to the group, so the data has somewhere to go.', 'vgextend vgdata /dev/vdc'],
+      [S => saw(S, /^\s*pvmove\b/) || !pvsOf(S, 'vgdata').includes('/dev/vdb'), 'Move every extent off /dev/vdb. The volumes stay mounted; it only takes time.', 'pvmove /dev/vdb /dev/vdc'],
+      [S => !pvsOf(S, 'vgdata').includes('/dev/vdb'), 'The old disk is empty now. Take it out of the group.', 'vgreduce vgdata /dev/vdb'],
+      [S => !S.pvs().some(p => p.path === '/dev/vdb'), 'Wipe its LVM label, so nothing thinks it still belongs somewhere.', 'pvremove /dev/vdb\npvs']] });
+}
+
+// ---- 7: move /var/www to its own disk, keeping owners, modes and SELinux labels
+{
+  const F = [['/var/www/html/index.html', '<h1>Shop</h1>\n<p>Open 9 to 18.</p>\n', 'root', 'root', 0o644], ['/var/www/html/css/site.css', 'h1 { color: teal }\n', 'root', 'root', 0o644], ['/var/www/html/uploads/photo.jpg', 'jpg\n', 'webdev', 'webdev', 0o640]];
+  const mt = S => S.mounts.find(m => m.dir === '/var/www'), uuidOf = (S, src) => { const t = S.blk?.(src); return (t?.part || t?.d)?.fs?.uuid || (S.lvAt?.(src) && (() => { for (const g of Object.values(S.vgs || {})) for (const l of g.lvs) if ('/dev/mapper/' + g.name.replace(/-/g, '--') + '-' + l.name.replace(/-/g, '--') === src) return l.fs?.uuid })()) };
+  const page = S => { const h = (S.hist || []).length, j = (S.journal || []).length; let o = ''; try { o = stripAnsi(S.run('curl -s http://localhost/').join('')) } catch {} S.hist.length = h; if (S.journal) S.journal.length = j; return /<h1>Shop<\/h1>/.test(o) };
+  const walk = (S, p, f) => { const n = S.look(p).node; if (!n) return; f(p, n); if (n.k === 'd') for (const k of S.kids(p)) walk(S, p + '/' + k, f) };
+  lab({ id: 'l-www', host: 'web03', t: 'Move /var/www to its own disk', w: 'Copy with rsync -aAX: -a keeps owners, modes and times, -A the ACLs, -X the SELinux labels. cp -r makes every file root-owned and unlabeled_t, and Apache answers 403. restorecon -R puts the right labels back either way.',
+    text: 'The web site in /var/www fills the system disk. A new empty disk, /dev/vdb, is installed.\nMove /var/www onto it, formatted XFS and mounted at /var/www by UUID at every boot. Every file must keep its owner and mode, and the site must still work with SELinux enforcing.',
+    setup: S => { emptyDisks(S, 1, 10); S.addPkg('httpd') },
+    after: S => build(S, ['useradd webdev', 'mkdir -p /var/www/html/css /var/www/html/uploads', 'systemctl enable --now httpd'], F.map(f => f.slice(0, 2))) || (() => { for (const [p, , u, g, m] of F) { const n = S.look(p).node; n.u = u; n.g = g; n.m = m } const d = S.look('/var/www/html/uploads').node; d.u = 'webdev'; d.g = 'webdev'; d.m = 0o2775 })(),
+    checks: [
+      ['/var/www is its own XFS disk, mounted by UUID at boot', S => { const m = mt(S); if (!m || m.type !== 'xfs' || m.fs === S.root) return false; const u = uuidOf(S, m.src); return !!u && S.fstab().some(e => e && !e.bad && e.dir.replace(/\/$/, '') === '/var/www' && (e.src === 'UUID=' + u || e.src === 'UUID="' + u + '"')) }],
+      ['Every file is there, with its owner and mode', S => !!mt(S) && F.every(([p, c, u, g, m]) => { const n = S.look(p).node; return n && S.read(p) === c && n.u === u && n.g === g && (n.m & 0o7777) === m }) && ((S.look('/var/www/html/uploads').node?.m || 0) & 0o7777) === 0o2775],
+      ['The SELinux labels are right', S => { if (!mt(S)) return false; let ok = true; walk(S, '/var/www/html', (p, n) => { if (n.z !== 'httpd_sys_content_t') ok = false }); return ok }],
+      ['The site works, with SELinux enforcing', S => !!mt(S) && S.se === 'Enforcing' && page(S)]],
+    steps: [[S => saw(S, /^\s*(ls\s+-\w*Z|ls\s+-\w*l|df|lsblk)\b/), 'Look first: owners, modes and labels, so you can compare them later.', 'ls -lZ /var/www/html\nlsblk'],
+      [S => { const t = S.blk?.('/dev/vdb'); return !!(t?.part || t?.d)?.fs }, 'One filesystem on the whole disk. A partition, or LVM, works too.', 'mkfs.xfs /dev/vdb'],
+      [S => S.mounts.some(m => m.dir === '/mnt/new') || !!mt(S), 'Mount it somewhere else first, to copy onto it.', 'mkdir -p /mnt/new\nmount /dev/vdb /mnt/new'],
+      [S => !!mt(S) || S.look('/mnt/new/html/index.html').node?.z === 'httpd_sys_content_t', 'Copy everything, keeping owners, modes, ACLs and labels. The slash after /var/www/ copies what is inside, not the directory itself.', 'rsync -aAXv /var/www/ /mnt/new/'],
+      [S => !!mt(S), 'Swap the disks: unmount the copy, mount it at /var/www. The old files stay underneath, hidden.', 'umount /mnt/new\nmount /dev/vdb /var/www'],
+      [S => { const m = mt(S), u = m && uuidOf(S, m.src); return !!u && S.fstab().some(e => e && e.dir === '/var/www' && e.src.includes(u)) }, 'Mount it at every boot, by UUID.', 'echo "UUID=$(blkid -s UUID -o value /dev/vdb) /var/www xfs defaults 0 0" >> /etc/fstab\nsystemctl daemon-reload'],
+      [S => !!mt(S) && page(S), 'Make sure every label is right, then test the site.', 'restorecon -Rv /var/www\ncurl http://localhost/']] });
+}
 }
