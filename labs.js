@@ -112,7 +112,7 @@ const LABS = [
     check: { s: 'ls /home/remote/mei', re: /^((ls|cd|findmnt|df)\b.*\/home\/remote\/\w+\/?|su - \w+)$/, m: 'Documents  notes.txt\n(Mounted from files01:/home/remote/mei)', h: 'Open the home of mei.' } },
   w: '* is any name and & is that name again. This line is worth learning by heart.' },
 
-{ id: 'b-lvm', t: 'New disk with LVM, mounted at boot', d: 'LVM', host: 'db01',
+{ id: 'b-lvm', t: 'New disk with LVM, mounted at boot', d: 'Storage', host: 'db01',
   text: 'A new empty disk /dev/vdb is installed. Prepare it for the web files.',
   req: [['Volume group vg_data on /dev/vdb with 8 MiB extents', ['vg']], ['Logical volume lv_web with 50 extents', ['lv']], ['It is formatted as XFS', ['fs']], ['It is mounted at /web, also after a reboot', ['dir', 'tab', 'mnt']]],
   look: [[/^pvcreate \/dev\/vdb$/, 'Physical volume "/dev/vdb" successfully created.'], [/^(vgs|vgdisplay)/, 'No volume groups with free space.', { vg: 'vg_data  PE Size 8.00 MiB' }], [/^(lvs|lvdisplay)/, '(no new volumes)', { lv: 'lv_web  vg_data  400.00m' }], [/^(pvs|lsblk|fdisk)/, 'vdb   20G disk', { lv: 'vdb                20G disk\n└─vg_data-lv_web  400M lvm' }], [/^blkid/, '(no filesystem on the new volume)', { fs: '/dev/mapper/vg_data-lv_web: UUID="b7e2-web" TYPE="xfs"' }], [/^findmnt --verify/, 'Success, no errors or warnings detected']],

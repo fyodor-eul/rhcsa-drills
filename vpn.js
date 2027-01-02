@@ -335,7 +335,7 @@ const me0 = SP.memory; SP.memory = function () { const M = me0.call(this); if (!
 const SWAPOK = S => S.swapList().some(x => x.path === '/swapfile');
 const SWAPFS = S => S.fstab().some(e => e && !e.bad && e.src === '/swapfile' && e.type === 'swap');
 const SWAPSZ = S => { const n = S.look('/swapfile').node, m = (n?.sz || 0) / 1048576; return n?.k === 'f' && m >= 1000 && m <= 1100 };
-lab({ id: 'v-swap', t: 'VPN: a swap file for a small server', w: 'A small cloud server often has no swap at all. A swap file needs no new disk: make the file, chmod 600, mkswap, swapon, and a line in /etc/fstab so it comes back after a reboot.',
+lab({ id: 'v-swap', d: 'Storage', host: 'vpn01', t: 'A swap file for a small server', w: 'A small cloud server often has no swap at all. A swap file needs no new disk: make the file, chmod 600, mkswap, swapon, and a line in /etc/fstab so it comes back after a reboot.',
   text: 'This cloud server has only 512 MB of memory and no swap. Building AmneziaWG with Go needs more, so the build would be killed.\nAdd a 1 GiB swap file, /swapfile, that only root can read. It must be in use now and after a reboot.',
   setup: S => { S.small = true; const f = S.root.get('/etc/fstab'); if (f) f.c = f.c.split('\n').filter(l => !/\sswap\s/.test(l)).join('\n') },
   checks: [['/swapfile is 1 GiB', SWAPSZ], ['Only root can read it: mode 600', S => (S.look('/swapfile').node?.m & 0o777) === 0o600], ['It has a swap header (mkswap)', S => !!S.look('/swapfile').node?.swapfs], ['It is in use as swap, now and after a reboot', SWAPOK], ['/etc/fstab turns it on at boot', SWAPFS]],
